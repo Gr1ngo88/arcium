@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A bizalom új architektúrája</title>
+<meta name="claude:search" content="Interaktív, animált technológiai architektúra-ábra, amely egymás mellett hasonlítja össze a hagyományos, CPU TEE-re épülő bizalmas AI-feldolgozást és az Arcium Blackthorn Sealed, CVM és Incognito szintjeit. A néző adatvédelmi szintet választ, és kiemelheti, melyik komponens fér a nyílt adathoz, melyik kezeli a kulcsokat és hol fut az AI-inferencia. Sötét, pénzügyi-technológiai kutatási jelentés stílusú magyar infografika PNG-exporttal.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0B1120;--panel:#111827;--line:#1F2937;--ink:#F1F5F9;--mute:#94A3B8;--a:#22D3EE;--b:#F59E0B;--g:#22C55E;--x:#64748B}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:28px 20px 48px}
+h1{font-size:clamp(30px,4.4vw,48px);line-height:1.06;margin:0 0 8px;font-weight:700;letter-spacing:-.01em}
+h2{font-size:20px;margin:0 0 12px}
+p{margin:0 0 12px;max-width:72ch}
+a{color:var(--a)}
+button{font:inherit;color:var(--ink)}
+:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<style>
+.lede{color:var(--mute);font-size:18px;margin-bottom:18px}
+.bar{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;margin-bottom:14px}
+.grp{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
+.grp h3{font-size:14px;color:var(--mute);font-weight:500;margin:0 0 8px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{min-height:44px;padding:8px 14px;background:#1B2433;border:1px solid #2A3647;border-radius:8px;cursor:pointer;font-size:15px}
+.seg button[aria-pressed=true]{background:var(--ink);color:#0B1120;border-color:var(--ink);font-weight:600}
+#tdesc{font-size:14px;color:var(--mute);margin:8px 0 0}
+#msg{font-size:14px;color:var(--g);min-height:1.4em;margin-top:6px}
+</style>
+<header>
+  <h1>A bizalom új architektúrája</h1>
+  <p class="lede">Hagyományos bizalmas AI-feldolgozás és Arcium Blackthorn: ki látja a nyílt adatot, ki kezeli a kulcsokat, és hol fut a modell.</p>
+</header>
+<section class="bar" aria-label="Vezérlés">
+  <div class="grp">
+    <h3>Adatvédelmi szint (jobb oldal)</h3>
+    <div class="seg" id="tiers">
+      <button type="button" data-t="sealed" aria-pressed="true">Sealed</button>
+      <button type="button" data-t="cvm" aria-pressed="false">CVM</button>
+      <button type="button" data-t="inc" aria-pressed="false">Incognito</button>
+    </div>
+    <p id="tdesc"></p>
+  </div>
+  <div class="grp">
+    <h3>Kiemelés</h3>
+    <div class="seg" id="hls">
+      <button type="button" data-h="none" aria-pressed="true">Nincs</button>
+      <button type="button" data-h="plain" aria-pressed="false">Nyílt adat</button>
+      <button type="button" data-h="keys" aria-pressed="false">Kulcskezelés</button>
+      <button type="button" data-h="infer" aria-pressed="false">AI-inferencia</button>
+    </div>
+  </div>
+  <div class="grp">
+    <h3>Animáció és export</h3>
+    <div class="seg">
+      <button type="button" id="bp">Szünet</button>
+      <button type="button" id="xpng">PNG 1600×900</button>
+    </div>
+    <div id="msg" role="status"></div>
+  </div>
+</section>
+
+<style>
+.stage{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--bg)}
+canvas{display:block;width:100%;height:auto;aspect-ratio:16/9}
+</style>
+<div class="stage"><canvas id="cv" width="1600" height="900" aria-label="Két architektúra egymás mellett: bal oldalon a hagyományos TEE, jobb oldalon az Arcium Blackthorn választott szintje, animált adatúttal."></canvas></div>
+
+<style>
+.flows{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:14px;margin-top:18px}
+.flow{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.flow h2{margin-bottom:2px}
+.flow .sub{color:var(--mute);font-size:14px;margin-bottom:12px}
+.card{border:1px solid var(--line);border-left:6px solid var(--c);border-radius:10px;padding:10px 12px;background:#0E1626;transition:opacity .25s}
+.card b{display:block;font-size:16px}
+.card span{font-size:14px;color:var(--mute)}
+.card.dim{opacity:.3}
+.card.hi{box-shadow:0 0 0 2px var(--h)}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.tag{font-size:12px;padding:2px 8px;border-radius:99px;border:1px solid var(--tc);color:var(--tc)}
+.arr{display:flex;align-items:center;gap:8px;padding:4px 0 4px 18px;font-size:13px;color:var(--ac)}
+.arr::before{content:"↓";font-size:18px;line-height:1}
+.grpbox{border:1px dashed var(--g);border-radius:12px;padding:6px}
+.side{margin-top:12px;border:1px solid var(--line);border-radius:10px;padding:12px;background:#0E1626}
+.side b{color:var(--sc)}
+.side ul{margin:6px 0 0;padding-left:18px;font-size:14px}
+.ret{font-size:13px;color:var(--ac);margin-top:8px}
+#more{display:none}
+@media(max-width:600px){#more{display:inline-flex;margin-top:12px}.flows:not(.full) .card > span,.flows:not(.full) .ret{display:none}.flows:not(.full) .card{padding:8px 12px}.flows:not(.full) .side ul{display:none}.flows:not(.full) .side::after{content:"Koppints a Részletek gombra a magyarázatért.";display:block;font-size:13px;color:var(--mute)}.arr{padding:2px 0 2px 18px}}
+</style>
+<div class="seg"><button type="button" id="more" aria-pressed="false">Részletek mutatása</button></div>
+<section class="flows" id="flows" aria-label="Adatút lépésről lépésre">
+  <div class="flow" id="fl"></div>
+  <div class="flow" id="fr"></div>
+</section>
+
+<style>
+.lim{margin-top:14px}
+.lim ul{margin:0;padding-left:20px}
+.lim li{margin-bottom:8px;max-width:84ch}
+.src{font-size:14px;color:var(--mute);margin-top:10px}
+</style>
+<section class="flow lim">
+  <h2>Korlátok és megmaradó bizalom</h2>
+  <ul>
+    <li><b>GPU-hardver és firmware:</b> az NVIDIA hardverébe, firmware-ébe és a védett memória izolációjába vetett bizalom megmarad; a GPU elleni fizikai támadások kívül esnek a vállalásokon.</li>
+    <li><b>MPC-résztvevők:</b> csoportként megbízhatónak tekintettek. Ha mindannyian összejátszanak, a beszélgetések olvashatók; egy eltérő viselkedésű résztvevő észrevétlenül ronthatja az eredményt.</li>
+    <li><b>Forgalmi metaadatok:</b> a prompt és a válasz hossza, valamint az időzítés a host számára látható lehet.</li>
+    <li><b>Nincs abszolút garancia:</b> sem teljes anonimitás, sem feltörhetetlenség; a rendelkezésre állás sem garantált.</li>
+  </ul>
+  <p class="src">Források: <a href="https://docs.arcium.com/blackthorn/trust-model">docs.arcium.com/blackthorn/trust-model</a> · <a href="https://www.arcium.com/blackthorn/models">arcium.com/blackthorn/models</a>. Az MPC-node-ok száma az ábrán szemléltető.</p>
+</section>
+
+</main>
+
+<script>
+{
+const W = 1600, H = 900;
+const C = { bg:'#0B1120', panel:'#111827', edge:'#1F2937', ink:'#F1F5F9', soft:'#CBD5E1', mute:'#94A3B8', dim:'#334155', a:'#22D3EE', b:'#F59E0B', g:'#22C55E', x:'#64748B' };
+const CAT = { trust:C.b, untr:C.x, prot:C.g, data:C.a, open:C.ink };
+const SANS = '"IBM Plex Sans", system-ui, sans-serif';
+const FLOW = { a:C.a, w:C.ink };
+
+const LEFT = {
+  title:'Hagyományos TEE', sub:'NVIDIA Confidential Computing CPU TEE-vel',
+  steps:[
+    { t:'Felhasználó', d:'Az eszköz látja a nyílt promptot és választ', cat:'trust', plain:1 },
+    { t:'Titkosított adatátvitel', d:'Hálózat és host: csak titkosított forgalom', cat:'untr' },
+    { t:'Védett CPU TEE', d:'Confidential VM (Intel TDX / AMD SEV-SNP)', cat:'prot', plain:1, keys:1 },
+    { t:'NVIDIA GPU védett környezete', d:'Confidential Computing mód; itt fut a modell', cat:'prot', plain:1, infer:1 },
+    { t:'Titkosított válasz', d:'Visszaút a felhasználóhoz titkosítva', cat:'data' }
+  ],
+  gaps:['a','a','a','a'], ret:'a', group:[2,3],
+  side:{ kind:'text', anchor:2, col:C.b, match:'keys', title:'Kulcskezelés',
+    lines:['A host-CPU driver futtatja az SPDM-kézfogást; a GPU kulcsai a CPU memóriájában vannak.','A confidential VM védi ezeket a host üzemeltetője elől.','Egy CPU TEE-törés a gépen lévő összes promptot, választ és kulcsot felfedheti.'] }
+};
+const TIERS = {
+  sealed:{
+    name:'Sealed', title:'Arcium Blackthorn · Sealed', sub:'MPC-alapú GPU-kulcskezelés, CPU TEE nélkül',
+    desc:'A legerősebb szint: az adat a felhasználó eszközén titkosul, és a GPU hardveresen titkosított memóriájában fut; a biztonsági határban nincs CPU-enklávé.',
+    steps:[
+      { t:'Felhasználó (blackthorn CLI)', d:'Munkamenetkulcsok; itt nyílt a prompt és a válasz', cat:'trust', plain:1, keys:1 },
+      { t:'Helyben titkosított prompt', d:'Az eszköz titkosítja, mielőtt elhagyná', cat:'data' },
+      { t:'Host: CPU, OS, driver, hálózat', d:'Csak titkosított adatot és metaadatot lát', cat:'untr' },
+      { t:'NVIDIA GPU védett memóriája', d:'Csatorna- és munkamenetkulcsok kiszolgálás közben', cat:'prot', plain:1, keys:1 },
+      { t:'AI-feldolgozás', d:'A modell a GPU védett memóriájában fut', cat:'prot', plain:1, infer:1 },
+      { t:'Titkosított válasz', d:'Csak a felhasználó eszköze fejti vissza', cat:'data' }
+    ],
+    gaps:['a','a','a','w','a'], ret:'a', group:[3,4],
+    side:{ kind:'mpc', match:'keys' }
+  },
+  cvm:{
+    name:'CVM', title:'Arcium Blackthorn · CVM', sub:'Hardveresen védett CPU + GPU környezet',
+    desc:'Szabványos confidential computing: a kérés hardveresen izolált CPU- és GPU-enklávéban fut, végponttól végpontig titkosítva a CLI-n vagy SDK-n keresztül.',
+    steps:[
+      { t:'Felhasználó (CLI / SDK)', d:'Itt nyílt a prompt és a válasz', cat:'trust', plain:1 },
+      { t:'Végponttól végpontig titkosítva', d:'A kérés titkosítva hagyja el az eszközt', cat:'data' },
+      { t:'Host és felhő', d:'Csak titkosított forgalmat továbbít', cat:'untr' },
+      { t:'CPU-enklávé (CVM)', d:'Hardveresen izolált CPU-környezet', cat:'prot', plain:1, keys:1 },
+      { t:'GPU-enklávé: AI-inferencia', d:'A modell a védett GPU-környezetben fut', cat:'prot', plain:1, infer:1 },
+      { t:'Titkosított válasz', d:'Visszaút a felhasználóhoz titkosítva', cat:'data' }
+    ],
+    gaps:['a','a','a','a','a'], ret:'a', group:[3,4],
+    side:{ kind:'text', anchor:3, col:C.b, match:'keys', title:'Kulcskezelés',
+      lines:['A szokásos NVIDIA-modell szerint a GPU kulcsait a CPU-enklávé kezeli.','A kulcsútban nincs MPC: a bizalom a CPU TEE-re és a GPU-ra épül.','A biztonsági határ a hagyományos TEE-hez hasonló.'] }
+  },
+  inc:{
+    name:'Incognito', title:'Arcium Blackthorn · Incognito', sub:'Az azonosíthatóság csökkentése, nem a tartalom elrejtése',
+    desc:'Csak az azonosítást védi: a kérés az Arcium fiókja alatt jut el a modell szolgáltatójához, aki olvassa a promptot, de nem tudja, ki küldte.',
+    steps:[
+      { t:'Felhasználó', d:'Itt nyílt a prompt és a válasz', cat:'trust', plain:1 },
+      { t:'Arcium-továbbítás', d:'Saját fiókja alatt küldi tovább a kérést', cat:'trust', plain:1 },
+      { t:'Modellszolgáltató', d:'Olvassa a promptot; itt fut az AI-inferencia', cat:'trust', plain:1, infer:1 },
+      { t:'Válasz', d:'A tartalmat a szolgáltató is ismeri', cat:'open' }
+    ],
+    gaps:['w','w','w'], ret:'w', group:null,
+    side:{ kind:'text', anchor:2, col:C.b, match:'plain', title:'Mit véd és mit nem',
+      lines:['Véd: a szolgáltató az Arcium fiókját látja, nem a küldőt.','Nem véd: a modell szolgáltatója hozzáfér a prompthoz.','Az Arcium közlése szerint nem naplózza a promptot; ebben bízni kell.','A kérés útjában nincs védett GPU-memória és MPC.'] }
+  }
+};
+
+const COLS = [{ px:92, sx:520 }, { px:844, sx:1272 }];
+const PW = 380, SW = 264, BH = 62, TOP = 236, BOT = 700;
+const boxes = n => { const gap = n > 1 ? (BOT - TOP - n * BH) / (n - 1) : 0; return Array.from({ length:n }, (_, i) => TOP + i * (BH + gap)); };
+
+let tier = 'sealed', hl = 'none', t = 0, playing = !matchMedia('(prefers-reduced-motion: reduce)').matches, last = 0;
+const HLC = { plain:C.ink, keys:C.b, infer:C.g };
+
+function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+function txt(ctx, s, x, y, font, col, align = 'left') { ctx.font = font; ctx.fillStyle = col; ctx.textAlign = align; ctx.fillText(s, x, y); ctx.textAlign = 'left'; }
+function fit(ctx, s, max, w, size) { do { ctx.font = `${w} ${size}px ${SANS}`; if (ctx.measureText(s).width <= max) break; size -= 0.5; } while (size > 11); return `${w} ${size}px ${SANS}`; }
+function wrap(ctx, s, x, y, maxW, lh, font, col) {
+  ctx.font = font; ctx.fillStyle = col; const words = s.split(' '); let line = '';
+  for (const w of words) { const tst = line ? line + ' ' + w : w; if (ctx.measureText(tst).width > maxW && line) { ctx.fillText(line, x, y); y += lh; line = w; } else line = tst; }
+  if (line) { ctx.fillText(line, x, y); y += lh; }
+  return y;
+}
+function hexA(h, a) { const n = parseInt(h.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; }
+function pill(ctx, xr, y, label, col) {
+  ctx.font = `500 12px ${SANS}`; const w = ctx.measureText(label).width + 16;
+  rr(ctx, xr - w, y - 13, w, 19, 9.5); ctx.strokeStyle = hexA(col, 0.8); ctx.lineWidth = 1; ctx.stroke(); ctx.fillStyle = hexA(col, 0.1); ctx.fill();
+  txt(ctx, label, xr - w + 8, y + 1, `500 12px ${SANS}`, col); return w + 6;
+}
+function dot(ctx, x, y, col, r = 4.5) { ctx.save(); ctx.shadowColor = col; ctx.shadowBlur = 12; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.restore(); }
+function arrowHead(ctx, x, y, dir, col) { ctx.fillStyle = col; ctx.beginPath(); if (dir === 'down') { ctx.moveTo(x - 6, y - 8); ctx.lineTo(x + 6, y - 8); ctx.lineTo(x, y); } else if (dir === 'up') { ctx.moveTo(x - 6, y + 8); ctx.lineTo(x + 6, y + 8); ctx.lineTo(x, y); } else { ctx.moveTo(x - 8, y - 6); ctx.lineTo(x - 8, y + 6); ctx.lineTo(x, y); } ctx.fill(); }
+const matches = s => hl === 'none' || (hl === 'plain' && s.plain) || (hl === 'keys' && s.keys) || (hl === 'infer' && s.infer);
+
+function drawCol(ctx, spec, col, isRight) {
+  const n = spec.steps.length, ys = boxes(n), px = col.px;
+  // header
+  txt(ctx, spec.title, px - 20, 196, `700 24px ${SANS}`, C.ink);
+  txt(ctx, spec.sub, px - 20, 220, `400 15px ${SANS}`, C.mute);
+  // protected group outline
+  if (spec.group) { const [g0, g1] = spec.group; ctx.save(); ctx.globalAlpha = hl === 'none' || hl === 'infer' || hl === 'plain' ? 1 : 0.35; ctx.setLineDash([6, 6]); ctx.strokeStyle = hexA(C.g, 0.7); ctx.lineWidth = 1.5; rr(ctx, px - 8, ys[g0] - 8, PW + 16, ys[g1] + BH - ys[g0] + 16, 16); ctx.stroke(); ctx.restore(); }
+  // return path
+  const rx = px - 20, rc = FLOW[spec.ret];
+  ctx.save(); ctx.strokeStyle = hexA(rc, 0.45); ctx.lineWidth = 2; ctx.setLineDash([2, 6]);
+  ctx.beginPath(); ctx.moveTo(px, ys[n - 1] + BH / 2); ctx.lineTo(rx, ys[n - 1] + BH / 2); ctx.lineTo(rx, ys[0] + BH / 2); ctx.lineTo(px - 2, ys[0] + BH / 2); ctx.stroke(); ctx.restore();
+  arrowHead(ctx, px - 1, ys[0] + BH / 2, 'right', hexA(rc, 0.8));
+  const rlen = (ys[n - 1] - ys[0]);
+  for (let k = 0; k < 4; k++) { const f = ((t * 0.12 + k / 4) % 1); dot(ctx, rx, ys[n - 1] + BH / 2 - f * rlen, rc, 3.5); }
+  // gaps
+  for (let i = 0; i < n - 1; i++) {
+    const y0 = ys[i] + BH, y1 = ys[i + 1], ax = px + 34, gc = FLOW[spec.gaps[i]];
+    ctx.strokeStyle = hexA(gc, 0.55); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(ax, y0); ctx.lineTo(ax, y1 - 6); ctx.stroke();
+    arrowHead(ctx, ax, y1, 'down', hexA(gc, 0.9));
+    for (let k = 0; k < 2; k++) { const f = ((t * 0.55 + k / 2 + i * 0.17) % 1); dot(ctx, ax, y0 + 2 + f * (y1 - y0 - 10), gc, 3.8); }
+    if (y1 - y0 > 26) txt(ctx, spec.gaps[i] === 'a' ? 'titkosítva' : 'nyílt tartalom', ax + 14, (y0 + y1) / 2 + 5, `400 13px ${SANS}`, hexA(gc, 0.85));
+  }
+  // boxes
+  spec.steps.forEach((s, i) => {
+    const y = ys[i], m = matches(s), cc = CAT[s.cat];
+    ctx.save(); ctx.globalAlpha = m ? 1 : 0.28;
+    rr(ctx, px, y, PW, BH, 10); ctx.fillStyle = C.panel; ctx.fill(); ctx.strokeStyle = C.edge; ctx.lineWidth = 1.5; ctx.stroke();
+    if (hl !== 'none' && m) { ctx.save(); ctx.shadowColor = HLC[hl]; ctx.shadowBlur = 16; ctx.strokeStyle = HLC[hl]; ctx.lineWidth = 2; rr(ctx, px, y, PW, BH, 10); ctx.stroke(); ctx.restore(); }
+    ctx.save(); rr(ctx, px, y, PW, BH, 10); ctx.clip(); ctx.fillStyle = cc; ctx.fillRect(px, y, 6, BH); ctx.restore();
+    let xr = px + PW - 12;
+    if (s.infer) xr -= pill(ctx, xr, y + 24, 'AI', C.g);
+    if (s.keys) xr -= pill(ctx, xr, y + 24, 'kulcs', C.b);
+    if (s.plain) xr -= pill(ctx, xr, y + 24, 'nyílt adat', C.ink);
+    txt(ctx, s.t, px + 20, y + 27, fit(ctx, s.t, xr - px - 26, 600, 18), C.ink);
+    txt(ctx, s.d, px + 20, y + 49, fit(ctx, s.d, PW - 32, 400, 14.5), C.mute);
+    ctx.restore();
+  });
+  // side panel
+  const sd = spec.side, sx = col.sx, sy = ys[1], sh = ys[n - 1] + BH - ys[1];
+  const sm = hl === 'none' || hl === sd.match;
+  ctx.save(); ctx.globalAlpha = sm ? 1 : 0.3;
+  rr(ctx, sx, sy, SW, sh, 12); ctx.fillStyle = C.panel; ctx.fill(); ctx.strokeStyle = hexA(C.b, hl === sd.match ? 0.9 : 0.45); ctx.lineWidth = hl === sd.match ? 2 : 1.5; ctx.stroke();
+  if (sd.kind === 'text') {
+    const ay = ys[sd.anchor] + BH / 2;
+    ctx.save(); ctx.setLineDash([5, 5]); ctx.strokeStyle = hexA(sd.col, 0.75); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(px + PW, ay); ctx.lineTo(sx, ay); ctx.stroke(); ctx.restore();
+    arrowHead(ctx, px + PW + 9, ay, 'none', sd.col);
+    ctx.fillStyle = sd.col; ctx.beginPath(); ctx.arc(px + PW + 4, ay, 4, 0, 7); ctx.fill();
+    txt(ctx, sd.title, sx + 18, sy + 32, `700 18px ${SANS}`, sd.col);
+    let yy = sy + 62;
+    sd.lines.forEach(l => { ctx.fillStyle = hexA(sd.col, 0.8); ctx.fillRect(sx + 18, yy - 10, 4, 4); yy = wrap(ctx, l, sx + 30, yy, SW - 48, 19, `400 14.5px ${SANS}`, C.soft) + 9; });
+  } else drawMPC(ctx, spec, col, ys, sx, sy);
+  ctx.restore();
+}
+
+function drawMPC(ctx, spec, col, ys, sx, sy) {
+  const px = col.px, hostY = ys[2] + BH / 2, gpuY = ys[3] + BH / 2;
+  txt(ctx, 'Arcium MPC-hálózat', sx + 18, sy + 30, `700 18px ${SANS}`, C.b);
+  txt(ctx, 'Nem futtatják az AI-modellt.', sx + 18, sy + 52, `700 14.5px ${SANS}`, C.ink);
+  const nx = [sx + 54, sx + 132, sx + 210], ny = hostY;
+  // relay line host -> MPC
+  ctx.save(); ctx.setLineDash([4, 5]); ctx.strokeStyle = hexA(C.x, 0.9); ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(px + PW, hostY); ctx.lineTo(nx[0] - 22, ny); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(nx[0] + 22, ny); ctx.lineTo(nx[1] - 22, ny); ctx.moveTo(nx[1] + 22, ny); ctx.lineTo(nx[2] - 22, ny); ctx.stroke(); ctx.restore();
+  // key-ops chip at GPU level
+  const cx = sx + 18, cw = SW - 36, cy = gpuY - 18;
+  // lines node -> chip
+  nx.forEach((x, i) => {
+    ctx.save(); ctx.setLineDash([3, 4]); ctx.strokeStyle = hexA(C.b, 0.7); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x, ny + 22); ctx.lineTo(x, cy); ctx.stroke(); ctx.restore();
+    const f = ((t * 0.5 + i / 3) % 1); dot(ctx, x, ny + 24 + f * (cy - ny - 26), C.b, 3.2);
+  });
+  nx.forEach((x, i) => {
+    ctx.beginPath(); ctx.arc(x, ny, 22, 0, 7); ctx.fillStyle = '#1A1408'; ctx.fill(); ctx.strokeStyle = C.b; ctx.lineWidth = 2; ctx.stroke();
+    txt(ctx, 'MPC', x, ny + 5, `600 13px ${SANS}`, C.b, 'center');
+    ctx.fillStyle = C.panel; ctx.fillRect(x - 30, ny + 28, 60, 18);
+    txt(ctx, `${'k' + ['₁', '₂', '₃'][i]} rész`, x, ny + 42, `500 13px ${SANS}`, C.soft, 'center');
+  });
+  rr(ctx, cx, cy, cw, 36, 8); ctx.fillStyle = hexA(C.b, 0.1); ctx.fill(); ctx.strokeStyle = C.b; ctx.lineWidth = 1.5; ctx.stroke();
+  txt(ctx, 'Közös kulcsműveletek a GPU felé', cx + cw / 2, cy + 23, fit(ctx, 'Közös kulcsműveletek a GPU felé', cw - 16, 500, 14), C.b, 'center');
+  // chip -> GPU (relayed by host)
+  ctx.save(); ctx.setLineDash([5, 5]); ctx.strokeStyle = hexA(C.b, 0.75); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(cx, gpuY); ctx.lineTo(px + PW + 2, gpuY); ctx.stroke(); ctx.restore();
+  arrowHead(ctx, px + PW + 1, gpuY, 'none', C.b);
+  for (let k = 0; k < 2; k++) { const f = ((t * 0.5 + k / 2) % 1); dot(ctx, cx - f * (cx - px - PW - 4), gpuY, C.b, 3.2); }
+  let yy = cy + 58;
+  ['Titokmegosztva tárolják a GPU-kulcsokat.', 'Egyik node sem birtokolja a teljes kulcsot.', 'Együtt hagynak jóvá minden GPU-parancsot.', 'Feltételezés: nem játszik össze minden résztvevő.'].forEach(l => {
+    ctx.fillStyle = hexA(C.b, 0.8); ctx.fillRect(sx + 18, yy - 10, 4, 4); yy = wrap(ctx, l, sx + 30, yy, SW - 48, 16, `400 13.5px ${SANS}`, C.soft) + 5;
+  });
+}
+
+function draw(ctx) {
+  ctx.save(); ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = C.bg; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = 'rgba(148,163,184,0.035)'; ctx.lineWidth = 1;
+  for (let x = 0; x <= W; x += 40) { ctx.beginPath(); ctx.moveTo(x + .5, 0); ctx.lineTo(x + .5, H); ctx.stroke(); }
+  for (let y = 0; y <= H; y += 40) { ctx.beginPath(); ctx.moveTo(0, y + .5); ctx.lineTo(W, y + .5); ctx.stroke(); }
+  // header
+  txt(ctx, 'The Ground · technológiai elemzés', 72, 62, `500 18px ${SANS}`, C.mute);
+  txt(ctx, 'A bizalom új architektúrája', 72, 106, `700 40px ${SANS}`, C.ink);
+  txt(ctx, 'Hagyományos bizalmas AI-feldolgozás és Arcium Blackthorn', 72, 138, `400 20px ${SANS}`, C.mute);
+  const leg = [['Titkosított adat', C.a], ['Megbízhatónak tekintett', C.b], ['Nem megbízható infrastruktúra', C.x], ['Védett számítási környezet', C.g], ['Nyílt adat', C.ink]];
+  leg.forEach(([l, c], i) => { const x = 1010 + (i % 2) * 270, y = 64 + Math.floor(i / 2) * 28; ctx.fillStyle = c; rr(ctx, x, y - 11, 14, 14, 3); ctx.fill(); txt(ctx, l, x + 22, y + 1, `400 15px ${SANS}`, C.soft); });
+  if (hl !== 'none') txt(ctx, 'Kiemelve: ' + { plain:'hozzáférés a nyílt adathoz', keys:'kulcskezelés', infer:'AI-inferencia helye' }[hl], 1536, 156, `600 15px ${SANS}`, HLC[hl], 'right');
+  // divider
+  ctx.fillStyle = C.edge; ctx.fillRect(800, 176, 1, 534);
+  drawCol(ctx, LEFT, COLS[0], false);
+  drawCol(ctx, TIERS[tier], COLS[1], true);
+  // limitations band
+  ctx.fillStyle = C.edge; ctx.fillRect(72, 730, 1464, 1);
+  txt(ctx, 'Megmaradó bizalom és korlátok', 72, 758, `600 16px ${SANS}`, C.ink);
+  const lim = [
+    ['GPU-hardver és firmware', 'Az NVIDIA hardverébe, firmware-ébe és a memóriaizolációba vetett bizalom megmarad.'],
+    ['MPC-résztvevők', 'Csoportként megbízhatók: teljes összejátszás esetén a beszélgetések olvashatók.'],
+    ['Forgalmi metaadatok', 'A prompt és a válasz hossza, valamint az időzítés látható lehet.'],
+    ['Nincs abszolút garancia', 'Sem teljes anonimitás, sem feltörhetetlenség; a rendelkezésre állás sem garantált.']
+  ];
+  lim.forEach(([h, d], i) => { const x = 72 + i * 372; txt(ctx, h, x, 786, `600 14.5px ${SANS}`, C.b); wrap(ctx, d, x, 807, 340, 18, `400 13.5px ${SANS}`, C.mute); });
+  ctx.fillStyle = C.edge; ctx.fillRect(72, 846, 1464, 1);
+  txt(ctx, 'Források: docs.arcium.com/blackthorn/trust-model · arcium.com/blackthorn/models', 72, 874, `400 14.5px ${SANS}`, C.mute);
+  txt(ctx, `Szemléltető architektúra-ábra; az MPC-node-ok száma illusztratív. Jobb oldal: ${TIERS[tier].name} szint.`, 72, 893, `400 13px ${SANS}`, C.mute);
+  txt(ctx, 'The Ground', 1536, 882, `700 20px ${SANS}`, C.ink, 'right');
+  ctx.restore();
+}
+
+// --- HTML flow (mobile-friendly) ---
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+function flowHTML(spec) {
+  const card = s => {
+    const m = matches(s), tags = [s.plain && ['nyílt adat', C.ink], s.keys && ['kulcs', C.b], s.infer && ['AI-inferencia', C.g]].filter(Boolean);
+    return `<div class="card${m ? '' : ' dim'}${hl !== 'none' && m ? ' hi' : ''}" style="--c:${CAT[s.cat]};--h:${HLC[hl] || 'transparent'}"><b>${esc(s.t)}</b><span>${esc(s.d)}</span>${tags.length ? `<div class="tags">${tags.map(([l, c]) => `<span class="tag" style="--tc:${c}">${l}</span>`).join('')}</div>` : ''}</div>`;
+  };
+  let h = `<h2>${esc(spec.title)}</h2><div class="sub">${esc(spec.sub)}</div>`;
+  spec.steps.forEach((s, i) => {
+    const inG = spec.group && i >= spec.group[0] && i <= spec.group[1];
+    if (spec.group && i === spec.group[0]) h += '<div class="grpbox">';
+    h += card(s);
+    if (spec.group && i === spec.group[1]) h += '</div>';
+    if (i < spec.steps.length - 1) { const g = spec.gaps[i]; h += `<div class="arr" style="--ac:${FLOW[g]}">${g === 'a' ? 'titkosítva' : 'nyílt tartalom'}</div>`; }
+    void inG;
+  });
+  h += `<div class="ret" style="--ac:${FLOW[spec.ret]}">↺ A válasz visszajut a felhasználóhoz (${spec.ret === 'a' ? 'titkosítva' : 'nyílt tartalommal'}).</div>`;
+  const sd = spec.side, sm = hl === 'none' || hl === sd.match;
+  if (sd.kind === 'mpc') h += `<div class="side" style="--sc:${C.b};opacity:${sm ? 1 : .3}"><b>Arcium MPC-hálózat (a host és a GPU mellett)</b><ul><li>A GPU csatornakulcsait és a munkamenetkulcs-származtató kulcsot titokmegosztva tárolják.</li><li>Egyik node sem birtokolja a teljes kulcsot.</li><li>Közösen hagynak jóvá minden GPU-parancsot; az üzeneteket a host továbbítja.</li><li><b style="color:var(--ink)">Nem futtatják az AI-modellt</b>: az a GPU védett memóriájában fut.</li><li><b style="color:var(--b)">Biztonsági feltételezés:</b> a résztvevők nem játszanak össze mindannyian; teljes összejátszás esetén olvashatók a beszélgetések, egy eltérő viselkedésű résztvevő pedig észrevétlenül ronthatja az eredményt.</li></ul></div>`;
+  else h += `<div class="side" style="--sc:${sd.col};opacity:${sm ? 1 : .3}"><b>${esc(sd.title)}</b><ul>${sd.lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul></div>`;
+  return h;
+}
+
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d'), $ = id => document.getElementById(id);
+function ui() {
+  document.querySelectorAll('#tiers button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === tier));
+  document.querySelectorAll('#hls button').forEach(b => b.setAttribute('aria-pressed', b.dataset.h === hl));
+  $('tdesc').textContent = TIERS[tier].desc;
+  $('fl').innerHTML = flowHTML(LEFT); $('fr').innerHTML = flowHTML(TIERS[tier]);
+  $('bp').textContent = playing ? 'Szünet' : 'Lejátszás';
+  draw(ctx);
+}
+function loop(ts) { if (!playing) return; if (last) t += (ts - last) / 1000; last = ts; draw(ctx); requestAnimationFrame(loop); }
+document.querySelectorAll('#tiers button').forEach(b => b.onclick = () => { tier = b.dataset.t; ui(); });
+document.querySelectorAll('#hls button').forEach(b => b.onclick = () => { hl = b.dataset.h; ui(); });
+$('more').onclick = () => { const on = $('flows').classList.toggle('full'); $('more').setAttribute('aria-pressed', on); $('more').textContent = on ? 'Részletek elrejtése' : 'Részletek mutatása'; };
+$('bp').onclick = () => { playing = !playing; last = 0; ui(); if (playing) requestAnimationFrame(loop); };
+
+let dlP = null;
+const getDl = () => dlP || (dlP = (window.claude && claude.use) ? Promise.race([claude.use('downloads').catch(() => null), new Promise(r => setTimeout(() => r(null), 4000))]) : Promise.resolve(null));
+$('xpng').onclick = async () => {
+  const c = document.createElement('canvas'); c.width = W; c.height = H; draw(c.getContext('2d'));
+  const blob = await new Promise(r => c.toBlob(r, 'image/png')), name = `bizalom_architektura_${tier}${hl === 'none' ? '' : '_' + hl}.png`;
+  const dl = await getDl();
+  if (dl) { try { await dl.save({ filename:name, data:blob }); $('msg').textContent = 'Mentve: ' + name; } catch (e) { $('msg').textContent = e && e.code === 'declined' ? 'Mentés megszakítva.' : 'A mentés itt nem érhető el.'; } return; }
+  const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000);
+  $('msg').textContent = 'Letöltés indítva: ' + name;
+};
+
+function start(d) {
+  if (d && TIERS[d.tier]) tier = d.tier; if (d && HLC[d.hl]) hl = d.hl;
+  ui();
+  const go = () => { draw(ctx); if (playing) { last = 0; requestAnimationFrame(loop); } };
+  Promise.all([`700 40px ${SANS}`, `400 15px ${SANS}`, `600 18px ${SANS}`, `500 12px ${SANS}`].map(f => document.fonts.load(f))).then(go, go);
+}
+const hot = window.claude && window.claude.hot;
+if (hot && hot.snapshot) hot.snapshot(() => ({ tier, hl }));
+if (hot && hot.ready) hot.ready(start); else start(hot && hot.data || {});
+}
+</script>
+</body>
+</html>

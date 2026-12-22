@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hol keletkezik az érték?</title>
+<meta name="claude:search" content="Interaktív pénzügyi infografika az Arcium ARX-token gazdasági modelljéről: Sankey-diagram egy hipotetikus számítási díj felosztásáról csúszkával, az ARX szerepe (staking, delegálás, számítási kapacitás, governance, slashing) és arányos tokenallokációs diagram a közzétett adatok alapján. Sötét, intézményi kriptófundamentális kutatási jelentés stílusú magyar ábra 1600×900-as PNG-exporttal.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0B1120;--panel:#111827;--line:#1F2937;--ink:#F1F5F9;--mute:#94A3B8;--a:#22D3EE;--b:#F59E0B}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:28px 20px 48px}
+h1{font-size:clamp(30px,4.4vw,48px);line-height:1.06;margin:0 0 8px;font-weight:700;letter-spacing:-.01em}
+h2{font-size:19px;margin:0 0 10px}
+p{margin:0 0 12px;max-width:72ch}
+a{color:var(--a)}
+button,input{font:inherit;color:var(--ink)}
+:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+.num{font-family:"IBM Plex Mono",ui-monospace,monospace}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<style>
+.lede{color:var(--mute);font-size:18px;margin-bottom:18px}
+.bar{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;margin-bottom:14px}
+.grp{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.grp h3{font-size:14px;color:var(--mute);font-weight:500;margin:0 0 6px}
+.srow{display:flex;gap:10px;align-items:center}
+input[type=range]{flex:1;accent-color:var(--a);min-height:44px}
+input[type=number]{width:108px;min-height:44px;font-size:18px;padding:6px 10px;background:var(--bg);border:1px solid #155e6b;border-radius:8px;color:var(--a);font-family:"IBM Plex Mono",monospace}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{min-height:44px;padding:8px 14px;background:#1B2433;border:1px solid #2A3647;border-radius:8px;cursor:pointer;font-size:15px}
+.seg button[aria-pressed=true]{background:var(--ink);color:#0B1120;border-color:var(--ink);font-weight:600}
+.hint{font-size:13px;color:var(--mute);margin:6px 0 0}
+#msg{font-size:14px;color:var(--a);min-height:1.3em;margin-top:6px}
+</style>
+<header>
+  <h1>Hol keletkezik az érték?</h1>
+  <p class="lede">Az Arcium hálózati díjai és az ARX-token gazdasági szerepe: a díj SOL-ban folyik, az ARX fedezetként, delegálásra és szavazásra szolgál.</p>
+</header>
+<section class="bar" aria-label="Vezérlés">
+  <div class="grp">
+    <h3>Hipotetikus összes díj (1. panel)</h3>
+    <div class="srow">
+      <input id="fr" type="range" min="1" max="1000" step="1" value="100" aria-label="Hipotetikus összes díj SOL-ban">
+      <input id="fn" type="number" min="1" max="1000" step="1" value="100" inputmode="numeric" aria-label="Összes díj SOL">
+    </div>
+    <p class="hint">1–1000 SOL. Csak szemléltetés, nem tényleges protokollbevétel.</p>
+  </div>
+  <div class="grp">
+    <h3>Allokáció (3. panel)</h3>
+    <div class="seg">
+      <button type="button" id="bh" aria-pressed="true">Csapat és korai befektetők kiemelése</button>
+    </div>
+    <p class="hint">Kattints egy kategóriára az ábrán vagy a táblázatban a vesting részleteiért.</p>
+  </div>
+  <div class="grp">
+    <h3>Export</h3>
+    <div class="seg"><button type="button" id="xpng">PNG 1600×900</button></div>
+    <div id="msg" role="status"></div>
+  </div>
+</section>
+
+<style>
+.stage{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--bg)}
+canvas{display:block;width:100%;height:auto;aspect-ratio:16/9;cursor:pointer}
+</style>
+<div class="stage"><canvas id="cv" width="1600" height="900" aria-label="Három panel: hipotetikus díjfelosztás Sankey-diagramon, az ARX szerepe, valamint a tokenallokáció."></canvas></div>
+
+<style>
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:14px;margin-top:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.tag{display:inline-block;font-size:12px;padding:2px 10px;border-radius:99px;margin-bottom:8px}
+.hyp{border:1px dashed var(--b);color:var(--b)}
+.pub{border:1px solid var(--a);color:var(--a)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mute);font-weight:500}
+td.r,th.r{text-align:right}
+tr.sel td{background:#172033}
+tr.grp td:first-child{border-left:3px solid var(--b)}
+tbody tr{cursor:pointer}
+.roles{margin:0;padding-left:18px;font-size:15px}
+.roles li{margin-bottom:6px}
+.insight{margin-top:14px;border-left:4px solid var(--b);background:var(--panel);border-radius:10px;padding:14px 18px;font-size:19px;font-weight:600}
+.src{font-size:14px;color:var(--mute);margin-top:12px}
+</style>
+<p class="insight">„A hálózat növekvő használata önmagában nem garantálja az ARX-token növekvő értékét.”</p>
+<section class="cards">
+  <div class="card">
+    <span class="tag hyp">Hipotetikus példa</span>
+    <h2>Díjfelosztás számításonként</h2>
+    <table><thead><tr><th>Címzett</th><th class="r">Arány</th><th class="r">Összeg</th></tr></thead><tbody id="ft"></tbody></table>
+    <p class="hint">A díjat a lánc natív tokenjében (például SOL-ban) fizetik, nem ARX-ben. Az operátorok a harmadik féltől érkező delegálások után jutalékot számolhatnak fel.</p>
+  </div>
+  <div class="card">
+    <span class="tag pub">Közzétett modell</span>
+    <h2>Az ARX szerepe</h2>
+    <ul class="roles">
+      <li><b>Staking:</b> az operátorok ARX-fedezete a számítási szolgáltatáshoz. A számítási díjat az operátorok kapják, SOL-ban.</li>
+      <li><b>Delegálás:</b> az ARX node-operátorokhoz delegálható, hogy növelje a felkínálható kapacitást. A delegáló a díjakból csak az operátor jutalékfeltételei szerint részesülhet.</li>
+      <li><b>Számítási kapacitás:</b> a számítási kapacitás bővítése magasabb ARX-fedezetet igényelhet; a node a szint követelményéig stakelve léphet be egy klaszterbe.</li>
+      <li><b>Governance:</b> technikai pálya (operátorok) és közösségi pálya (zárolt tokenek birtokosai); később indul.</li>
+      <li><b style="color:var(--b)">Slashing kockázata:</b> hibás node esetén a delegált ARX részben vagy teljesen elveszhet.</li>
+    </ul>
+    <p class="hint">A protokoll nem ígér, nem határoz meg és nem garantál hozamot a delegálóknak.</p>
+  </div>
+  <div class="card" style="grid-column:1/-1">
+    <span class="tag pub">Közzétett adat</span>
+    <h2>Tokenallokáció · 1 000 000 000 ARX</h2>
+    <div style="overflow-x:auto"><table><thead><tr><th>Kategória</th><th class="r">Arány</th><th class="r">Mennyiség</th><th>Vesting</th></tr></thead><tbody id="at"></tbody></table></div>
+  </div>
+</section>
+<p class="src">Forrás: <a href="https://www.arcium.com/tokenomics">arcium.com/tokenomics</a>. A százalékok és mennyiségek a forrás kerekített értékei; a százalékok összege 100,0%. Nem befektetési tanács, és nem tartalmaz árfolyam-előrejelzést.</p>
+
+</main>
+
+<script>
+{
+const W = 1600, H = 900;
+const C = { bg:'#0B1120', panel:'#111827', edge:'#1F2937', ink:'#F1F5F9', soft:'#CBD5E1', mute:'#94A3B8', dim:'#334155', a:'#22D3EE', b:'#F59E0B' };
+const SANS = '"IBM Plex Sans", system-ui, sans-serif', MONO = '"IBM Plex Mono", ui-monospace, monospace';
+
+const FEES = [
+  { n:'Node-operátorok', s:'számításokat végző node-ok', p:70 },
+  { n:'Recovery Nodes', s:'titokrészeket őrző node-ok', p:20 },
+  { n:'Network Treasury', s:'hálózati kincstár', p:10 }
+];
+// published allocation (arcium.com/tokenomics); amounts in million ARX
+const ALLOC = [
+  { n:'Korai befektetők és támogatók', e:'Early Backers & Supporters', p:27.1, m:271.2, v:'12 hó cliff, majd 24 hó lineáris', g:1, c:'#F59E0B' },
+  { n:'Core Contributors', e:'fő hozzájárulók', p:21.1, m:210.7, v:'12 hó cliff, majd 27 hó lineáris', g:1, c:'#D97706' },
+  { n:'Angyalbefektetők', e:'Angels', p:5.6, m:56.0, v:'12 hó cliff, majd 18 hó lineáris', g:1, c:'#FCD34D' },
+  { n:'Ecosystem & R&D', e:'ökoszisztéma, K+F', p:20.4, m:204.3, v:'TGE-kor 42,8% feloldva, majd 12 hó cliff és 42 hó lineáris', g:0, c:'#22D3EE' },
+  { n:'Community', e:'közösség', p:18.5, m:185.2, v:'TGE-kor 54,7%, 1. hónapban 3,164%, a többi 12 hó cliff után 42 hó lineáris', g:0, c:'#0E9FB5' },
+  { n:'Validátorok', e:'Validators', p:5.3, m:52.6, v:'12 hó cliff, majd 24 hó lineáris', g:0, c:'#67E8F9' },
+  { n:'Nyilvános értékesítés', e:'Community Sale', p:2.0, m:20.0, v:'Teljesen likvid, nincs vesting', g:0, c:'#94A3B8' }
+];
+const GP = Math.round(ALLOC.filter(a => a.g).reduce((s, a) => s + a.p * 10, 0)) / 10;   // 53.8
+const GM = Math.round(ALLOC.filter(a => a.g).reduce((s, a) => s + a.m * 10, 0)) / 10;   // 537.9
+
+let fee = 100, hiG = true, sel = 0;
+const nf = (x, d = 1) => x.toLocaleString('hu-HU', { minimumFractionDigits:d, maximumFractionDigits:d });
+const share = p => Math.round(fee * p * 10) / 1000; // exact to 0.1 for integer fees
+
+function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+function txt(ctx, s, x, y, font, col, align = 'left') { ctx.font = font; ctx.fillStyle = col; ctx.textAlign = align; ctx.fillText(s, x, y); ctx.textAlign = 'left'; }
+function wrap(ctx, s, x, y, maxW, lh, font, col) {
+  ctx.font = font; ctx.fillStyle = col; let line = '';
+  for (const w of s.split(' ')) { const t = line ? line + ' ' + w : w; if (ctx.measureText(t).width > maxW && line) { ctx.fillText(line, x, y); y += lh; line = w; } else line = t; }
+  if (line) { ctx.fillText(line, x, y); y += lh; } return y;
+}
+function hexA(h, a) { const n = parseInt(h.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; }
+function panel(ctx, x, y, w, h) { rr(ctx, x, y, w, h, 14); ctx.fillStyle = C.panel; ctx.fill(); ctx.strokeStyle = C.edge; ctx.lineWidth = 1.5; ctx.stroke(); }
+function tag(ctx, xr, y, label, col, dashed) {
+  ctx.font = `500 13px ${SANS}`; const w = ctx.measureText(label).width + 20;
+  ctx.save(); if (dashed) ctx.setLineDash([4, 3]); rr(ctx, xr - w, y - 15, w, 22, 11); ctx.strokeStyle = col; ctx.lineWidth = 1.2; ctx.stroke(); ctx.restore();
+  txt(ctx, label, xr - w + 10, y + 1, `500 13px ${SANS}`, col);
+}
+function arrow(ctx, x0, y0, x1, y1, col, dashed, w = 1.6) {
+  ctx.save(); if (dashed) ctx.setLineDash([6, 5]); ctx.strokeStyle = col; ctx.lineWidth = w;
+  const a = Math.atan2(y1 - y0, x1 - x0), ex = x1 - Math.cos(a) * 8, ey = y1 - Math.sin(a) * 8;
+  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(ex, ey); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - Math.cos(a - .45) * 10, y1 - Math.sin(a - .45) * 10); ctx.lineTo(x1 - Math.cos(a + .45) * 10, y1 - Math.sin(a + .45) * 10); ctx.fill(); ctx.restore();
+}
+
+// --- panel 1: Sankey ---
+const P1 = { x:64, y:240, w:540, h:560 };
+function sankey(ctx) {
+  const { x, y, w } = P1; panel(ctx, x, y, w, P1.h);
+  txt(ctx, '1 · Díjáramlás egy számításnál', x + 24, y + 36, `700 19px ${SANS}`, C.ink);
+  tag(ctx, x + w - 22, y + 34, 'Hipotetikus példa', C.b, true);
+  txt(ctx, 'Hipotetikus összes díj', x + 28, y + 72, `400 14px ${SANS}`, C.mute);
+  txt(ctx, `${nf(fee, 0)} SOL`, x + 28, y + 106, `600 32px ${MONO}`, C.a);
+  const lx = x + 28, lw = 18, ly = y + 124, LH = 240, rx = x + 330, gap = 34;
+  const hs = FEES.map(f => LH * f.p / 100);
+  ctx.fillStyle = C.a; rr(ctx, lx, ly, lw, LH, 3); ctx.fill();
+  let ls = ly, rs = ly - 8;
+  FEES.forEach((f, i) => {
+    const h = hs[i], r0 = rs, l0 = ls, mx = (lx + lw + rx) / 2, al = [0.42, 0.3, 0.22][i];
+    ctx.beginPath(); ctx.moveTo(lx + lw, l0); ctx.bezierCurveTo(mx, l0, mx, r0, rx, r0); ctx.lineTo(rx, r0 + h); ctx.bezierCurveTo(mx, r0 + h, mx, l0 + h, lx + lw, l0 + h); ctx.closePath();
+    const gr = ctx.createLinearGradient(lx, 0, rx, 0); gr.addColorStop(0, hexA(C.a, al + 0.1)); gr.addColorStop(1, hexA(C.a, al)); ctx.fillStyle = gr; ctx.fill();
+    ctx.fillStyle = C.a; rr(ctx, rx, r0, 16, h, 3); ctx.fill();
+    const cy = r0 + h / 2;
+    txt(ctx, f.n, rx + 30, cy - 12, `600 16px ${SANS}`, C.ink);
+    txt(ctx, `${nf(share(f.p))} SOL`, rx + 30, cy + 14, `600 21px ${MONO}`, C.a);
+    txt(ctx, `${f.p}%`, x + w - 24, cy + 14, `500 15px ${MONO}`, C.mute, 'right');
+    txt(ctx, f.s, rx + 30, cy + 34, `400 12.5px ${SANS}`, C.mute);
+    ls += h; rs += h + gap;
+  });
+  // disclaimer box
+  const by = y + P1.h - 92;
+  ctx.save(); ctx.setLineDash([5, 4]); rr(ctx, x + 24, by, w - 48, 72, 10); ctx.strokeStyle = hexA(C.b, 0.8); ctx.lineWidth = 1.4; ctx.stroke(); ctx.restore();
+  txt(ctx, 'Hipotetikus számítási példa, nem tényleges protokollbevétel.', x + 40, by + 28, `600 15.5px ${SANS}`, C.ink);
+  txt(ctx, 'A díjat a lánc natív tokenjében (pl. SOL) fizetik, nem ARX-ben.', x + 40, by + 52, `400 14px ${SANS}`, C.mute);
+}
+
+// --- panel 2: ARX roles ---
+const P2 = { x:628, y:240, w:460, h:560 };
+function roles(ctx) {
+  const { x, y, w } = P2; panel(ctx, x, y, w, P2.h);
+  txt(ctx, '2 · Az ARX szerepe', x + 24, y + 36, `700 19px ${SANS}`, C.ink);
+  tag(ctx, x + w - 22, y + 34, 'Közzétett modell', C.a, false);
+  const box = (bx, by, bw, bh, t, d, col, dash) => {
+    rr(ctx, bx, by, bw, bh, 9); ctx.fillStyle = '#0E1626'; ctx.fill();
+    ctx.save(); if (dash) ctx.setLineDash([5, 4]); ctx.strokeStyle = col; ctx.lineWidth = 1.5; rr(ctx, bx, by, bw, bh, 9); ctx.stroke(); ctx.restore();
+    txt(ctx, t, bx + 14, by + 23, `600 15.5px ${SANS}`, col === C.a || col === C.b ? col : C.ink);
+    if (d) wrap(ctx, d, bx + 14, by + 42, bw - 28, 16, `400 12.5px ${SANS}`, C.mute);
+  };
+  const L = x + 24, R = x + w / 2 + 8, BW = w / 2 - 32, cx = x + w / 2;
+  // services
+  box(L, y + 62, w - 48, 66, 'Hálózati szolgáltatások: MPC-számítás', 'A felhasználók számítási díjat fizetnek a lánc natív tokenjében (pl. SOL).', C.a);
+  // capacity
+  box(cx - 150, y + 160, 300, 64, 'Számítási kapacitás', 'Bővítése magasabb ARX-fedezetet igényelhet.', '#475569');
+  // staking & delegation
+  box(L, y + 256, BW, 78, 'Staking', 'Az operátorok ARX-fedezete; a számítási díjat ők kapják SOL-ban.', '#475569');
+  box(R, y + 256, BW, 78, 'Delegálás', 'Operátorokhoz; díjrészesedés csak a jutalékfeltételek szerint.', '#475569');
+  // ARX token
+  const ty = y + 384;
+  ctx.save(); ctx.shadowColor = C.a; ctx.shadowBlur = 16; ctx.beginPath(); ctx.arc(cx, ty, 32, 0, 7); ctx.fillStyle = '#0E1626'; ctx.fill(); ctx.strokeStyle = C.ink; ctx.lineWidth = 2; ctx.stroke(); ctx.restore();
+  txt(ctx, 'ARX', cx, ty + 6, `700 17px ${SANS}`, C.ink, 'center');
+  // governance & slashing
+  box(L, y + 440, BW, 66, 'Governance', 'Technikai és közösségi pálya; később indul.', '#475569');
+  box(R, y + 440, BW, 66, 'Slashing kockázata', 'A delegált ARX részben vagy teljesen elveszhet.', C.b, true);
+  // solid links
+  const sc = hexA(C.soft, 0.75);
+  arrow(ctx, cx - 24, ty - 22, L + BW / 2 + 20, y + 337, sc, false);
+  arrow(ctx, cx + 24, ty - 22, R + BW / 2 - 20, y + 337, sc, false);
+  arrow(ctx, L + BW / 2, y + 256, cx - 60, y + 226, sc, false);
+  arrow(ctx, R + BW / 2, y + 256, cx + 60, y + 226, sc, false);
+  arrow(ctx, cx - 26, ty + 20, L + BW / 2 + 10, y + 438, sc, false);
+  // dashed indirect links
+  arrow(ctx, cx, y + 160, cx, y + 130, C.a, true, 2);
+  txt(ctx, 'közvetett', cx + 10, y + 150, `400 12.5px ${SANS}`, C.a);
+  ctx.save(); ctx.setLineDash([6, 5]); ctx.strokeStyle = C.a; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(L + 24, y + 128); ctx.lineTo(L + 24, y + 240); ctx.stroke(); ctx.restore();
+  arrow(ctx, L + 24, y + 238, L + 24, y + 255, C.a, false, 2);
+  txt(ctx, 'díj SOL-ban az operátoroknak', L + 32, y + 150, `400 12px ${SANS}`, C.a);
+  arrow(ctx, R + BW / 2 + 30, y + 440, R + BW / 2 + 30, y + 336, hexA(C.b, 0.9), true);
+  // footnote
+  wrap(ctx, 'Szaggatott vonal: közvetett kapcsolat. A díj SOL-ban folyik; a protokoll nem garantál hozamot a delegálóknak.', x + 24, y + P2.h - 30, w - 48, 17, `400 13px ${SANS}`, C.mute);
+}
+
+// --- panel 3: allocation ---
+const P3 = { x:1112, y:240, w:424, h:560 };
+const BAR = { x:P3.x + 20, y:P3.y + 132, w:P3.w - 40, h:38 };
+const ROW0 = P3.y + 206, RH = 44;
+function alloc(ctx) {
+  const { x, y, w } = P3; panel(ctx, x, y, w, P3.h);
+  txt(ctx, '3 · Tokenallokáció', x + 20, y + 36, `700 19px ${SANS}`, C.ink);
+  tag(ctx, x + w - 20, y + 34, 'Közzétett adat', C.a, false);
+  txt(ctx, 'Fix teljes kínálat: 1 000 000 000 ARX', x + 20, y + 66, `400 14px ${SANS}`, C.mute);
+  // stacked bar
+  let bx = BAR.x;
+  ALLOC.forEach((a, i) => {
+    const bw = BAR.w * a.p / 100, on = !hiG || a.g;
+    ctx.fillStyle = on ? a.c : hexA(a.c, 0.3); ctx.fillRect(bx, BAR.y, bw - 1, BAR.h);
+    if (i === sel) { ctx.strokeStyle = C.ink; ctx.lineWidth = 2; ctx.strokeRect(bx + 1, BAR.y + 1, bw - 3, BAR.h - 2); }
+    a._x = bx; a._w = bw; bx += bw;
+  });
+  if (hiG) {
+    const gw = BAR.w * GP / 100, by = BAR.y - 12;
+    ctx.strokeStyle = C.b; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(BAR.x, by + 8); ctx.lineTo(BAR.x, by); ctx.lineTo(BAR.x + gw, by); ctx.lineTo(BAR.x + gw, by + 8); ctx.stroke();
+    txt(ctx, `${nf(GP)}% · ~${nf(GM)} M ARX`, BAR.x, by - 24, `600 18px ${MONO}`, C.b);
+    txt(ctx, 'csapat és korai befektetők', BAR.x, by - 7, `400 13px ${SANS}`, C.b);
+  }
+  // rows
+  ALLOC.forEach((a, i) => {
+    const ry = ROW0 + i * RH, on = !hiG || a.g;
+    if (i === sel) { rr(ctx, x + 10, ry - 20, w - 20, RH - 2, 6); ctx.fillStyle = '#172033'; ctx.fill(); }
+    ctx.globalAlpha = on ? 1 : 0.55;
+    ctx.fillStyle = a.c; ctx.fillRect(x + 20, ry - 11, 10, 10);
+    txt(ctx, a.n, x + 40, ry, `500 14.5px ${SANS}`, C.ink);
+    txt(ctx, `${nf(a.p)}%`, x + w - 96, ry, `600 14.5px ${MONO}`, a.g && hiG ? C.b : C.ink, 'right');
+    txt(ctx, `${nf(a.m)} M`, x + w - 20, ry, `500 13.5px ${MONO}`, C.mute, 'right');
+    ctx.fillStyle = C.dim; ctx.fillRect(x + 40, ry + 8, w - 60, 3);
+    ctx.fillStyle = a.c; ctx.fillRect(x + 40, ry + 8, (w - 60) * a.p / 30, 3);
+    ctx.globalAlpha = 1;
+  });
+  // detail
+  const a = ALLOC[sel], dy = ROW0 + 7 * RH - 6;
+  ctx.fillStyle = C.edge; ctx.fillRect(x + 20, dy - 14, w - 40, 1);
+  txt(ctx, `${a.n} · vesting`, x + 20, dy + 6, `600 13.5px ${SANS}`, a.c);
+  wrap(ctx, a.v + '.', x + 20, dy + 26, w - 40, 17, `400 13.5px ${SANS}`, C.soft);
+}
+
+function draw(ctx) {
+  ctx.save(); ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = C.bg; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = 'rgba(148,163,184,0.035)'; ctx.lineWidth = 1;
+  for (let i = 0; i <= W; i += 40) { ctx.beginPath(); ctx.moveTo(i + .5, 0); ctx.lineTo(i + .5, H); ctx.stroke(); }
+  for (let i = 0; i <= H; i += 40) { ctx.beginPath(); ctx.moveTo(0, i + .5); ctx.lineTo(W, i + .5); ctx.stroke(); }
+  txt(ctx, 'The Ground · fundamentális elemzés', 64, 60, `500 18px ${SANS}`, C.mute);
+  txt(ctx, 'Hol keletkezik az érték?', 64, 104, `700 40px ${SANS}`, C.ink);
+  txt(ctx, 'Az Arcium hálózati díjai és az ARX-token gazdasági szerepe', 64, 136, `400 20px ${SANS}`, C.mute);
+  // insight
+  rr(ctx, 64, 160, 1472, 60, 10); ctx.fillStyle = C.panel; ctx.fill();
+  ctx.fillStyle = C.b; ctx.fillRect(64, 160, 5, 60);
+  txt(ctx, 'Központi megállapítás', 88, 196, `500 15px ${SANS}`, C.b);
+  txt(ctx, '„A hálózat növekvő használata önmagában nem garantálja az ARX-token növekvő értékét.”', 270, 198, `600 21px ${SANS}`, C.ink);
+  sankey(ctx); roles(ctx); alloc(ctx);
+  ctx.fillStyle = C.edge; ctx.fillRect(64, 826, 1472, 1);
+  txt(ctx, 'Az 1. panel hipotetikus számítási példa; a 2–3. panel az Arcium közzétett tokenomikáján alapul (kerekített értékek, összesen 100,0%).', 64, 856, `400 14.5px ${SANS}`, C.soft);
+  txt(ctx, 'Forrás: arcium.com/tokenomics · Nem befektetési tanács, nem tartalmaz árfolyam-előrejelzést vagy bevételi adatot.', 64, 880, `400 13.5px ${SANS}`, C.mute);
+  txt(ctx, 'The Ground', 1536, 870, `700 20px ${SANS}`, C.ink, 'right');
+  ctx.restore();
+}
+
+// --- HTML tables ---
+const $ = id => document.getElementById(id), cv = $('cv'), ctx = cv.getContext('2d');
+function render() {
+  draw(ctx);
+  $('ft').innerHTML = FEES.map(f => `<tr><td>${f.n}<br><span style="color:var(--mute);font-size:13px">${f.s}</span></td><td class="r num">${f.p}%</td><td class="r num" style="color:var(--a)">${nf(share(f.p))} SOL</td></tr>`).join('') +
+    `<tr><td><b>Összesen</b></td><td class="r num">100%</td><td class="r num"><b>${nf(fee)} SOL</b></td></tr>`;
+  $('at').innerHTML = ALLOC.map((a, i) => `<tr data-i="${i}" class="${i === sel ? 'sel ' : ''}${a.g && hiG ? 'grp' : ''}"><td><span style="display:inline-block;width:10px;height:10px;background:${a.c};margin-right:8px"></span>${a.n} <span style="color:var(--mute);font-size:13px">(${a.e})</span></td><td class="r num">${nf(a.p)}%</td><td class="r num">${nf(a.m)} M</td><td style="font-size:13px;color:var(--mute)">${a.v}</td></tr>`).join('') +
+    `<tr><td><b style="color:var(--b)">Csapat és korai befektetők együtt</b></td><td class="r num" style="color:var(--b)"><b>${nf(GP)}%</b></td><td class="r num" style="color:var(--b)">~${nf(GM)} M</td><td style="font-size:13px;color:var(--mute)">Korai befektetők + Core Contributors + angyalbefektetők</td></tr>`;
+  $('at').querySelectorAll('tr[data-i]').forEach(tr => tr.onclick = () => { sel = +tr.dataset.i; render(); });
+  $('bh').setAttribute('aria-pressed', hiG);
+}
+const setFee = v => { v = Math.round(Number(v)); if (!Number.isFinite(v)) v = fee; fee = Math.max(1, Math.min(1000, v)); $('fr').value = fee; $('fn').value = fee; render(); };
+$('fr').addEventListener('input', e => setFee(e.target.value));
+$('fn').addEventListener('change', e => setFee(e.target.value));
+$('fn').addEventListener('keydown', e => { if (e.key === 'Enter') setFee(e.target.value); });
+$('bh').onclick = () => { hiG = !hiG; render(); };
+cv.addEventListener('click', e => {
+  const r = cv.getBoundingClientRect(), px = (e.clientX - r.left) * W / r.width, py = (e.clientY - r.top) * H / r.height;
+  if (py >= BAR.y && py <= BAR.y + BAR.h) { const i = ALLOC.findIndex(a => px >= a._x && px < a._x + a._w); if (i >= 0) { sel = i; render(); } return; }
+  if (px >= P3.x && px <= P3.x + P3.w) { const i = Math.floor((py - (ROW0 - 20)) / RH); if (i >= 0 && i < 7) { sel = i; render(); } }
+});
+
+let dlP = null;
+const getDl = () => dlP || (dlP = (window.claude && claude.use) ? Promise.race([claude.use('downloads').catch(() => null), new Promise(r => setTimeout(() => r(null), 4000))]) : Promise.resolve(null));
+$('xpng').onclick = async () => {
+  const c = document.createElement('canvas'); c.width = W; c.height = H; draw(c.getContext('2d'));
+  const blob = await new Promise(r => c.toBlob(r, 'image/png')), name = `arx_ertekmodell_${fee}SOL.png`, dl = await getDl();
+  if (dl) { try { await dl.save({ filename:name, data:blob }); $('msg').textContent = 'Mentve: ' + name; } catch (e) { $('msg').textContent = e && e.code === 'declined' ? 'Mentés megszakítva.' : 'A mentés itt nem érhető el.'; } return; }
+  const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000);
+  $('msg').textContent = 'Letöltés indítva: ' + name;
+};
+
+function start(d) {
+  if (d && d.fee) fee = d.fee; if (d && typeof d.hiG === 'boolean') hiG = d.hiG; if (d && Number.isInteger(d.sel)) sel = d.sel;
+  $('fr').value = fee; $('fn').value = fee; render();
+  Promise.all([`700 40px ${SANS}`, `400 14px ${SANS}`, `600 21px ${MONO}`, `600 16px ${SANS}`].map(f => document.fonts.load(f))).then(render, render);
+}
+const hot = window.claude && window.claude.hot;
+if (hot && hot.snapshot) hot.snapshot(() => ({ fee, hiG, sel }));
+if (hot && hot.ready) hot.ready(start); else start(hot && hot.data || {});
+}
+</script>
+</body>
+</html>

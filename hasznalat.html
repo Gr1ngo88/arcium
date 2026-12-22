@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Melyik technológiát használják valójában?</title>
+<meta name="claude:search" content="Interaktív, adatvezérelt infografika az Arcium Blackthorn használatáról: teljes tokenforgalom és kérésszám, 100%-os halmozott sávdiagram a CVM és az MPC-alapú Sealed adatvédelmi szint megoszlásáról, valamint a gyorsítótárazott bemeneti tokenek aránya. Tokenforgalom és kérésszám szerinti nézet, tooltipek, 1600×900-as PNG-export. Sötét, intézményi kutatási jelentés stílusú magyar ábra.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0B1120;--panel:#111827;--line:#1F2937;--ink:#F1F5F9;--mute:#94A3B8;--a:#22D3EE;--b:#F59E0B;--cvm:#5B6B85}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:28px 20px 48px}
+h1{font-size:clamp(30px,4.4vw,48px);line-height:1.06;margin:0 0 8px;font-weight:700;letter-spacing:-.01em}
+h2{font-size:19px;margin:0 0 10px}
+p{margin:0 0 12px;max-width:72ch}
+a{color:var(--a)}
+button{font:inherit;color:var(--ink)}
+:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+.num{font-family:"IBM Plex Mono",ui-monospace,monospace}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<style>
+.lede{color:var(--mute);font-size:18px;margin-bottom:18px}
+.bar{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;margin-bottom:14px}
+.grp{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.grp h3{font-size:14px;color:var(--mute);font-weight:500;margin:0 0 6px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{min-height:44px;padding:8px 14px;background:#1B2433;border:1px solid #2A3647;border-radius:8px;cursor:pointer;font-size:15px;text-align:left}
+.seg button[aria-pressed=true]{background:var(--ink);color:#0B1120;border-color:var(--ink);font-weight:600}
+.hint{font-size:13px;color:var(--mute);margin:6px 0 0}
+#msg{font-size:14px;color:var(--a);min-height:1.3em;margin-top:6px}
+</style>
+<header>
+  <h1>Melyik technológiát használják valójában?</h1>
+  <p class="lede">Az Arcium Blackthorn használata az adatvédelmi technológiák tükrében: a forgalom döntő része CVM-szinten fut, az MPC-alapú Sealed szint részesedése kicsi.</p>
+</header>
+<section class="bar" aria-label="Vezérlés">
+  <div class="grp">
+    <h3>Megoszlás alapja</h3>
+    <div class="seg" id="views">
+      <button type="button" data-v="tok" aria-pressed="true">Tokenforgalom szerint</button>
+      <button type="button" data-v="req" aria-pressed="false">Kérések száma szerint</button>
+    </div>
+    <p class="hint">A két nézet százalékai külön, a saját nyers értékeikből számolva.</p>
+  </div>
+  <div class="grp">
+    <h3>Adatforrás</h3>
+    <div class="seg" id="sets">
+      <button type="button" data-s="A" aria-pressed="true">Megadott pillanatkép · nov. 19. – dec. 18.</button>
+      <button type="button" data-s="B" aria-pressed="false">Arcium JSON-feed · lekérve dec. 20.</button>
+    </div>
+  </div>
+  <div class="grp">
+    <h3>Export</h3>
+    <div class="seg"><button type="button" id="xpng">PNG 1600×900</button></div>
+    <p class="hint">A statikus ábrán nem jelennek meg a vezérlők.</p>
+    <div id="msg" role="status"></div>
+  </div>
+</section>
+
+<style>
+.stage{position:relative;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--bg)}
+canvas{display:block;width:100%;height:auto;aspect-ratio:16/9}
+#tip{position:absolute;pointer-events:none;max-width:min(320px,80vw);background:#0E1626;border:1px solid #334155;border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.45;box-shadow:0 8px 24px rgba(0,0,0,.45);display:none;z-index:2}
+#tip b{display:block;font-size:15px;margin-bottom:2px}
+#tip .m{color:var(--mute);font-size:13px}
+</style>
+<div class="stage" id="stage"><canvas id="cv" width="1600" height="900" aria-label="Három panel: teljes platformhasználat, a CVM és a Sealed szint megoszlása, valamint a gyorsítótárazott bemeneti tokenek aránya."></canvas><div id="tip" role="tooltip"></div></div>
+
+<style>
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:14px;margin-top:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mute);font-weight:500}
+td.r,th.r{text-align:right}
+.insight{margin-top:14px;border-left:4px solid var(--b);background:var(--panel);border-radius:10px;padding:14px 18px;font-size:19px;font-weight:600}
+.src{font-size:14px;color:var(--mute);margin-top:12px}
+.sw{display:inline-block;width:10px;height:10px;margin-right:8px;border-radius:2px}
+</style>
+<p class="insight">„A platform jelentős összforgalma önmagában még nem bizonyítja az Arcium egyedi MPC-technológiája iránti keresletet.”</p>
+<section class="cards">
+  <div class="card" style="grid-column:1/-1">
+    <h2 id="tth">Modellenkénti adatok</h2>
+    <div style="overflow-x:auto"><table><thead><tr><th>Modell</th><th>Szint</th><th class="r">Tokenek</th><th class="r">Token-részesedés</th><th class="r">Kérések</th><th class="r">Kérés-részesedés</th></tr></thead><tbody id="tb"></tbody></table></div>
+    <p class="hint" id="tnote"></p>
+  </div>
+  <div class="card">
+    <h2>Hogyan olvasd</h2>
+    <p><b>CVM:</b> hardveresen védett CPU és GPU számítási környezet. <b style="color:var(--a)">Sealed:</b> az Arcium egyedi, MPC-alapú GPU-kulcskezelési megoldása.</p>
+    <p>A kis Sealed-részesedés nem jelenti a megoldás sikertelenségét, és a megoszlásból nem következik semmi az ARX árfolyamára.</p>
+  </div>
+  <div class="card">
+    <h2>Adatminőség</h2>
+    <p>A számok az Arcium saját használati dashboardjából származnak, statikus pillanatképként rögzítve; nem függetlenül auditáltak, és nem élő adatkapcsolatból érkeznek. Az adatvédelmi szinteket a megadott pillanatkép rendeli a modellekhez; a JSON-feed csak a szolgáltatót közli.</p>
+  </div>
+</section>
+<p class="src">Források: <a href="https://www.arcium.com/blackthorn/usage">arcium.com/blackthorn/usage</a> · <a href="https://www.arcium.com/blackthorn/models">arcium.com/blackthorn/models</a> · <a href="https://docs.arcium.com/blackthorn/trust-model">docs.arcium.com/blackthorn/trust-model</a></p>
+
+</main>
+
+<script>
+{
+const W = 1600, H = 900;
+const C = { bg:'#0B1120', panel:'#111827', edge:'#1F2937', ink:'#F1F5F9', soft:'#CBD5E1', mute:'#94A3B8', dim:'#334155', a:'#22D3EE', b:'#F59E0B', cvm:'#5B6B85', cached:'#2C3B54', unc:'#CBD5E1' };
+const SANS = '"IBM Plex Sans", system-ui, sans-serif', MONO = '"IBM Plex Mono", ui-monospace, monospace';
+const TIER = {
+  cvm:{ n:'CVM', c:C.cvm, d:'Hardveresen védett CPU és GPU számítási környezet.' },
+  sealed:{ n:'Sealed', c:C.a, d:'Az Arcium egyedi, MPC-alapú GPU-kulcskezelési megoldása.' }
+};
+// Static snapshots. Neither is a live connection.
+const SETS = {
+  A:{
+    tag:'Megadott forráspillanatkép', period:'2026. november 19. – december 18.', periodShort:'2026. nov. 19. – dec. 18.',
+    origin:'Az Arcium használati dashboardjának indexelt pillanatképe',
+    totTok:62.2e9, totTokBig:'62,2', totReq:'≈2,1 millió', approx:true, exact:false,
+    models:[
+      { n:'DeepSeek V4.1 Flash 1214', tier:'cvm', tok:61.06e9, req:2.07e6, tokTxt:'61,06 milliárd', reqTxt:'≈2,07 millió' },
+      { n:'Qwen4-35B-A3B Abliterated', tier:'sealed', tok:1.14e9, req:25830, tokTxt:'1,14 milliárd', reqTxt:'25 830' }
+    ],
+    extra:'Egy harmadik modell 485 tokenes forgalma kerekítési szempontból elhanyagolható.',
+    cachedPct:93.4, cachedAbs:null
+  },
+  B:{
+    tag:'Arcium nyilvános JSON-feed, lekérve 2026-12-20 08:52 UTC', period:'2026. november 21. – december 20. (30 nap)', periodShort:'2026. nov. 21. – dec. 20.',
+    origin:'Az Arcium platform-usage feedjének egyszeri lekérése',
+    totTok:128835512473, totTokBig:'128,8', totReq:'4,56 millió', approx:false, exact:true,
+    models:[
+      { n:'DeepSeek V4.1 Flash 1214', tier:'cvm', tok:127684475736, req:4529295 },
+      { n:'Qwen4-35B-A3B Abliterated', tier:'sealed', tok:1151036737, req:28329 }
+    ],
+    extra:'A feed csak a szolgáltatót közli; a szinteket a megadott pillanatkép rendeli a modellekhez.',
+    cachedPct:null, cachedAbs:[117585107837, 128091865637]
+  }
+};
+
+let view = 'tok', set = 'A';
+const D = () => SETS[set];
+const nf = (x, d = 1) => x.toLocaleString('hu-HU', { minimumFractionDigits:d, maximumFractionDigits:d });
+const ni = x => Math.round(x).toLocaleString('hu-HU');
+const bil = x => nf(x / 1e9, 2) + ' milliárd';
+function shares(key) { const ms = D().models, s = ms.reduce((t, m) => t + m[key], 0); return ms.map(m => m[key] / s * 100); }
+const tokTxt = m => m.tokTxt || `${bil(m.tok)} (${ni(m.tok)})`;
+const reqTxt = m => m.reqTxt || ni(m.req);
+function cached() { const d = D(); if (d.cachedAbs) { const p = d.cachedAbs[0] / d.cachedAbs[1] * 100; return [p, 100 - p]; } return [d.cachedPct, Math.round((100 - d.cachedPct) * 10) / 10]; }
+const pfx = () => (view === 'req' && D().approx ? '≈' : '');
+
+function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+function txt(ctx, s, x, y, font, col, align = 'left') { ctx.font = font; ctx.fillStyle = col; ctx.textAlign = align; ctx.fillText(s, x, y); const w = ctx.measureText(s).width; ctx.textAlign = 'left'; return w; }
+function wrap(ctx, s, x, y, maxW, lh, font, col) { ctx.font = font; ctx.fillStyle = col; let line = ''; for (const w of s.split(' ')) { const t = line ? line + ' ' + w : w; if (ctx.measureText(t).width > maxW && line) { ctx.fillText(line, x, y); y += lh; line = w; } else line = t; } if (line) { ctx.fillText(line, x, y); y += lh; } return y; }
+function hexA(h, a) { const n = parseInt(h.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; }
+function panel(ctx, x, y, w, h) { rr(ctx, x, y, w, h, 14); ctx.fillStyle = C.panel; ctx.fill(); ctx.strokeStyle = C.edge; ctx.lineWidth = 1.5; ctx.stroke(); }
+function chip(ctx, xr, y, label, col, fill) {
+  ctx.font = `600 14px ${SANS}`; const w = ctx.measureText(label).width + 22;
+  rr(ctx, xr - w, y - 16, w, 24, 12);
+  if (fill) { ctx.fillStyle = col; ctx.fill(); txt(ctx, label, xr - w + 11, y + 1, `600 14px ${SANS}`, C.bg); }
+  else { ctx.strokeStyle = col; ctx.lineWidth = 1.3; ctx.stroke(); txt(ctx, label, xr - w + 11, y + 1, `600 14px ${SANS}`, col); }
+}
+
+let REG = [];
+const reg = (x, y, w, h, html) => REG.push({ x, y, w, h, html });
+const VIEWLBL = { tok:'Nézet: tokenforgalom szerint', req:'Nézet: kérések száma szerint' };
+
+function draw(ctx, collect) {
+  if (collect) REG = [];
+  const d = D(), sh = shares(view), ms = d.models;
+  ctx.save(); ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = C.bg; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = 'rgba(148,163,184,0.035)'; ctx.lineWidth = 1;
+  for (let i = 0; i <= W; i += 40) { ctx.beginPath(); ctx.moveTo(i + .5, 0); ctx.lineTo(i + .5, H); ctx.stroke(); }
+  for (let i = 0; i <= H; i += 40) { ctx.beginPath(); ctx.moveTo(0, i + .5); ctx.lineTo(W, i + .5); ctx.stroke(); }
+  // header
+  txt(ctx, 'The Ground · adatelemzés', 64, 60, `500 18px ${SANS}`, C.mute);
+  txt(ctx, 'Melyik technológiát használják valójában?', 64, 104, `700 40px ${SANS}`, C.ink);
+  txt(ctx, 'Az Arcium Blackthorn használata az adatvédelmi technológiák tükrében', 64, 136, `400 20px ${SANS}`, C.mute);
+  txt(ctx, 'Vizsgált időszak', 1536, 58, `400 14px ${SANS}`, C.mute, 'right');
+  txt(ctx, d.periodShort, 1536, 88, `600 22px ${SANS}`, C.ink, 'right');
+  txt(ctx, d.tag + ' · nem élő adat', 1536, 112, `400 13px ${SANS}`, C.mute, 'right');
+  txt(ctx, VIEWLBL[view], 1536, 140, `600 15px ${SANS}`, C.a, 'right');
+  // insight
+  rr(ctx, 64, 160, 1472, 60, 10); ctx.fillStyle = C.panel; ctx.fill(); ctx.fillStyle = C.b; ctx.fillRect(64, 160, 5, 60);
+  txt(ctx, 'Központi következtetés', 88, 196, `500 15px ${SANS}`, C.b);
+  txt(ctx, '„A platform jelentős összforgalma önmagában még nem bizonyítja az Arcium egyedi MPC-technológiája iránti keresletet.”', 276, 197, `600 19.5px ${SANS}`, C.ink);
+
+  // ---- P1
+  const p1 = { x:64, y:240, w:400, h:560 };
+  panel(ctx, p1.x, p1.y, p1.w, p1.h);
+  txt(ctx, '1 · Teljes platformhasználat', p1.x + 24, p1.y + 36, `700 19px ${SANS}`, C.ink);
+  txt(ctx, 'Feldolgozott AI-token', p1.x + 24, p1.y + 74, `400 15px ${SANS}`, C.mute);
+  txt(ctx, d.totTokBig, p1.x + 22, p1.y + 152, `700 80px ${SANS}`, C.ink);
+  txt(ctx, 'milliárd AI-token', p1.x + 24, p1.y + 186, `500 22px ${SANS}`, C.soft);
+  txt(ctx, 'Kérések', p1.x + 24, p1.y + 226, `400 15px ${SANS}`, C.mute);
+  txt(ctx, d.totReq, p1.x + 24, p1.y + 262, `600 30px ${SANS}`, C.soft);
+  ctx.fillStyle = C.edge; ctx.fillRect(p1.x + 24, p1.y + 286, p1.w - 48, 1);
+  ms.forEach((m, i) => {
+    const y = p1.y + 318 + i * 62, t = TIER[m.tier];
+    ctx.fillStyle = t.c; ctx.fillRect(p1.x + 24, y - 13, 4, 42);
+    txt(ctx, m.n, p1.x + 38, y, `600 15px ${SANS}`, C.ink);
+    chip(ctx, p1.x + p1.w - 24, y - 2, t.n, t.c, m.tier === 'sealed');
+    txt(ctx, `${m.tokTxt || bil(m.tok)} token · ${reqTxt(m)} kérés`, p1.x + 38, y + 24, `500 13.5px ${MONO}`, C.mute);
+    if (collect) reg(p1.x + 20, y - 20, p1.w - 40, 52, `<b>${m.n}</b>${t.n} · ${t.d}<br><span class="m">Tokenek: ${tokTxt(m)}<br>Kérések: ${reqTxt(m)}</span>`);
+  });
+  wrap(ctx, d.extra, p1.x + 24, p1.y + 440, p1.w - 48, 17, `400 13px ${SANS}`, C.mute);
+  ctx.save(); ctx.setLineDash([5, 4]); rr(ctx, p1.x + 20, p1.y + 474, p1.w - 40, 72, 9); ctx.strokeStyle = hexA(C.b, 0.8); ctx.lineWidth = 1.3; ctx.stroke(); ctx.restore();
+  txt(ctx, 'Adatminőség', p1.x + 34, p1.y + 497, `600 13.5px ${SANS}`, C.b);
+  wrap(ctx, 'Az Arcium saját dashboardja; nem független audit, nem élő adat.', p1.x + 34, p1.y + 518, p1.w - 68, 17, `400 13px ${SANS}`, C.soft);
+
+  // ---- P2
+  const p2 = { x:488, y:240, w:1048, h:280 }, bx = 512, bw = 1000, by = p2.y + 116, bh = 64;
+  panel(ctx, p2.x, p2.y, p2.w, p2.h);
+  txt(ctx, '2 · Technológiai megoszlás', p2.x + 24, p2.y + 36, `700 19px ${SANS}`, C.ink);
+  chip(ctx, p2.x + p2.w - 24, p2.y + 34, VIEWLBL[view], C.ink, true);
+  let x = bx;
+  ms.forEach((m, i) => {
+    const w = bw * sh[i] / 100, t = TIER[m.tier];
+    ctx.fillStyle = t.c; ctx.fillRect(x, by, w, bh);
+    m._x = x; m._w = w; x += w;
+  });
+  const cv0 = ms[0], se = ms[1];
+  txt(ctx, `CVM ${pfx()}${nf(sh[0])}%`, bx + 20, by + 44, `700 30px ${SANS}`, C.ink);
+  // Sealed leader line (segment width untouched)
+  const sx = se._x + se._w / 2;
+  ctx.strokeStyle = C.a; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(sx, by - 2); ctx.lineTo(sx, p2.y + 66); ctx.lineTo(sx - 36, p2.y + 66); ctx.stroke();
+  ctx.fillStyle = C.a; ctx.beginPath(); ctx.arc(sx, by - 2, 3.5, 0, 7); ctx.fill();
+  txt(ctx, `Sealed ${pfx()}${nf(sh[1])}%`, sx - 44, p2.y + 76, `700 28px ${SANS}`, C.a, 'right');
+  // axis ticks
+  txt(ctx, '0%', bx, by + bh + 20, `400 12px ${MONO}`, C.mute);
+  txt(ctx, '100%', bx + bw, by + bh + 20, `400 12px ${MONO}`, C.mute, 'right');
+  const kind = view === 'tok' ? 'token' : 'kérés';
+  ms.forEach((m, i) => {
+    const t = TIER[m.tier], lx = bx + i * 510, ly = p2.y + 226;
+    ctx.fillStyle = t.c; ctx.fillRect(lx, ly - 12, 12, 12);
+    const val = view === 'tok' ? (m.tokTxt || bil(m.tok)) : reqTxt(m);
+    txt(ctx, `${t.n} · ${m.n}`, lx + 20, ly, `600 15px ${SANS}`, i ? C.a : C.ink);
+    txt(ctx, `${val} ${kind} · ${pfx()}${nf(sh[i])}%`, lx + 20, ly + 22, `500 13.5px ${MONO}`, C.soft);
+    txt(ctx, t.d, lx + 20, ly + 42, `400 13.5px ${SANS}`, C.mute);
+    if (collect) {
+      const html = `<b style="color:${t.c}">${t.n} · ${pfx()}${nf(sh[i], 2)}%</b>${m.n}<br>${t.d}<br><span class="m">Tokenek: ${tokTxt(m)}<br>Kérések: ${reqTxt(m)}<br>${VIEWLBL[view]}</span>`;
+      reg(m._x, by, Math.max(m._w, 1), bh, html);
+      if (i === 1) reg(sx - 260, p2.y + 46, 270, 40, html);
+      reg(lx, ly - 18, 490, 66, html);
+    }
+  });
+
+  // ---- P3
+  const p3 = { x:488, y:544, w:1048, h:256 }, cb = { x:512, y:p3.y + 92, w:560, h:40 };
+  panel(ctx, p3.x, p3.y, p3.w, p3.h);
+  txt(ctx, '3 · A használati adatok értelmezése', p3.x + 24, p3.y + 36, `700 19px ${SANS}`, C.ink);
+  txt(ctx, 'Bemeneti tokenek gyorsítótárazása', cb.x, p3.y + 76, `400 14.5px ${SANS}`, C.mute);
+  chip(ctx, cb.x + cb.w, p3.y + 72, 'Csak bemeneti tokenek', C.soft, false);
+  const [cp, up] = cached(), cw = cb.w * cp / 100;
+  ctx.fillStyle = C.cached; ctx.fillRect(cb.x, cb.y, cw, cb.h);
+  ctx.fillStyle = C.unc; ctx.fillRect(cb.x + cw, cb.y, cb.w - cw, cb.h);
+  txt(ctx, `${nf(cp)}%`, cb.x + 14, cb.y + 27, `700 18px ${SANS}`, C.ink);
+  txt(ctx, `${nf(cp)}% gyorsítótárazott bemenet`, cb.x, cb.y + 66, `600 15.5px ${SANS}`, C.soft);
+  txt(ctx, `${nf(up)}% nem gyorsítótárazott`, cb.x + cb.w, cb.y + 66, `600 15.5px ${SANS}`, C.ink, 'right');
+  txt(ctx, 'Kizárólag a bemeneti tokenek megoszlása, nem a teljes tokenforgalomé.', cb.x, cb.y + 96, `500 14px ${SANS}`, C.b);
+  if (d.cachedAbs) txt(ctx, `${bil(d.cachedAbs[0])} gyorsítótárazott / ${bil(d.cachedAbs[1])} bemeneti token`, cb.x, cb.y + 118, `400 13px ${SANS}`, C.mute);
+  if (collect) {
+    const ab = d.cachedAbs;
+    reg(cb.x, cb.y, cw, cb.h, `<b>Gyorsítótárazott bemenet · ${nf(cp, 1)}%</b>${ab ? `${ni(ab[0])} token<br>` : ''}<span class="m">Csak a bemeneti tokenekre vonatkozik.</span>`);
+    reg(cb.x + cw, cb.y, Math.max(cb.w - cw, 8), cb.h, `<b>Nem gyorsítótárazott bemenet · ${nf(up, 1)}%</b>${ab ? `${ni(ab[1] - ab[0])} token<br>` : ''}<span class="m">Csak a bemeneti tokenekre vonatkozik.</span>`);
+  }
+  const ex = 1110;
+  ctx.fillStyle = C.b; ctx.fillRect(ex, p3.y + 58, 4, 168);
+  txt(ctx, 'Miért nem bevételi adat?', ex + 18, p3.y + 76, `600 15.5px ${SANS}`, C.b);
+  wrap(ctx, 'A nyers tokenforgalomból nem vonható le megbízható bevételi következtetés: a gyorsítótárazott bemenet árazása eltérhet, a modellek díjai különböznek, és nem ismert, mekkora forgalom származik ténylegesen fizető felhasználóktól.', ex + 18, p3.y + 102, 384, 20, `400 14.5px ${SANS}`, C.soft);
+
+  // footer
+  ctx.fillStyle = C.edge; ctx.fillRect(64, 826, 1472, 1);
+  txt(ctx, 'Források: arcium.com/blackthorn/usage · arcium.com/blackthorn/models · docs.arcium.com/blackthorn/trust-model', 64, 855, `400 14px ${SANS}`, C.soft);
+  txt(ctx, `${d.origin}; nem függetlenül auditált. A megoszlás nem minősíti a Sealed megoldást, és nem árfolyam-előrejelzés.`, 64, 879, `400 13px ${SANS}`, C.mute);
+  txt(ctx, 'The Ground', 1536, 870, `700 20px ${SANS}`, C.ink, 'right');
+  ctx.restore();
+}
+
+// ---- UI
+const $ = id => document.getElementById(id), cv = $('cv'), ctx = cv.getContext('2d'), tip = $('tip');
+function render() {
+  draw(ctx, true);
+  document.querySelectorAll('#views button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === view));
+  document.querySelectorAll('#sets button').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === set));
+  const d = D(), st = shares('tok'), sr = shares('req'), ap = d.approx ? '≈' : '';
+  $('tth').textContent = `Modellenkénti adatok · ${d.period}`;
+  $('tb').innerHTML = d.models.map((m, i) => `<tr><td>${m.n}</td><td><span class="sw" style="background:${TIER[m.tier].c}"></span>${TIER[m.tier].n}</td><td class="r num">${tokTxt(m)}</td><td class="r num">${nf(st[i], 2)}%</td><td class="r num">${reqTxt(m)}</td><td class="r num">${ap}${nf(sr[i], 2)}%</td></tr>`).join('');
+  $('tnote').textContent = `${d.tag}. ${d.extra}${d.approx ? ' A kérés-részesedés közelítő, mert a DeepSeek-kérések száma a forrásban kerekítve (2,07 millió) szerepel.' : ''}`;
+  hideTip();
+}
+function hideTip() { tip.style.display = 'none'; }
+function showTip(e) {
+  const r = cv.getBoundingClientRect(), px = (e.clientX - r.left) * W / r.width, py = (e.clientY - r.top) * H / r.height;
+  const hit = REG.find(g => px >= g.x - 4 && px <= g.x + g.w + 4 && py >= g.y && py <= g.y + g.h);
+  if (!hit) return hideTip();
+  tip.innerHTML = hit.html; tip.style.display = 'block';
+  const sr = $('stage').getBoundingClientRect(); let lx = e.clientX - sr.left + 14, ly = e.clientY - sr.top + 14;
+  const tw = tip.offsetWidth, th = tip.offsetHeight;
+  if (lx + tw > sr.width - 6) lx = Math.max(6, e.clientX - sr.left - tw - 14);
+  if (ly + th > sr.height - 6) ly = Math.max(6, e.clientY - sr.top - th - 14);
+  tip.style.left = lx + 'px'; tip.style.top = ly + 'px';
+}
+cv.addEventListener('mousemove', showTip);
+cv.addEventListener('mouseleave', hideTip);
+cv.addEventListener('click', showTip);
+document.querySelectorAll('#views button').forEach(b => b.onclick = () => { view = b.dataset.v; render(); });
+document.querySelectorAll('#sets button').forEach(b => b.onclick = () => { set = b.dataset.s; render(); });
+
+let dlP = null;
+const getDl = () => dlP || (dlP = (window.claude && claude.use) ? Promise.race([claude.use('downloads').catch(() => null), new Promise(r => setTimeout(() => r(null), 4000))]) : Promise.resolve(null));
+$('xpng').onclick = async () => {
+  const c = document.createElement('canvas'); c.width = W; c.height = H; draw(c.getContext('2d'), false);
+  const blob = await new Promise(r => c.toBlob(r, 'image/png')), name = `blackthorn_hasznalat_${set === 'A' ? 'pillanatkep' : 'feed'}_${view === 'tok' ? 'tokenek' : 'keresek'}.png`, dl = await getDl();
+  if (dl) { try { await dl.save({ filename:name, data:blob }); $('msg').textContent = 'Mentve: ' + name; } catch (e) { $('msg').textContent = e && e.code === 'declined' ? 'Mentés megszakítva.' : 'A mentés itt nem érhető el.'; } return; }
+  const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000);
+  $('msg').textContent = 'Letöltés indítva: ' + name;
+};
+
+function start(d) {
+  if (d && (d.view === 'tok' || d.view === 'req')) view = d.view; if (d && SETS[d.set]) set = d.set;
+  render();
+  Promise.all([`700 80px ${SANS}`, `400 14px ${SANS}`, `600 15px ${SANS}`, `500 13.5px ${MONO}`].map(f => document.fonts.load(f))).then(render, render);
+}
+const hot = window.claude && window.claude.hot;
+if (hot && hot.snapshot) hot.snapshot(() => ({ view, set }));
+if (hot && hot.ready) hot.ready(start); else start(hot && hot.data || {});
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arcium-elemzés – interaktív ábrák | The Ground</title>
+<meta name="description" content="A The Ground Arcium-elemzésének négy interaktív ábrája: MPC-titokmegosztás, a Blackthorn bizalmi modellje, a használati adatok és az ARX gazdasági modellje.">
+<meta property="og:title" content="Arcium-elemzés – interaktív ábrák | The Ground">
+<meta property="og:description" content="MPC-titokmegosztás, a Blackthorn bizalmi modellje, használati adatok és az ARX gazdasági modellje, interaktívan.">
+<meta property="og:image" content="https://gr1ngo88.github.io/arcium/kep_hasznalat.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0B1120;--panel:#111827;--line:#1F2937;--ink:#F1F5F9;--mute:#94A3B8;--a:#22D3EE;--b:#F59E0B}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif}
+main{max-width:1120px;margin:0 auto;padding:40px 20px 56px}
+.brand{color:var(--mute);font-size:16px;margin:0 0 10px}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.06;margin:0 0 12px;font-weight:700;letter-spacing:-.01em}
+.lede{color:var(--mute);font-size:18px;max-width:64ch;margin:0 0 22px}
+.insight{border-left:4px solid var(--b);background:var(--panel);border-radius:10px;padding:14px 18px;font-size:18px;font-weight:600;margin:0 0 28px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:18px}
+a.card{display:block;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;color:inherit;text-decoration:none;transition:border-color .2s,transform .2s}
+a.card:hover,a.card:focus-visible{border-color:var(--a);transform:translateY(-2px)}
+a.card:focus-visible{outline:2px solid var(--a);outline-offset:3px}
+.card img{display:block;width:100%;height:auto;aspect-ratio:16/9;border-bottom:1px solid var(--line)}
+.card div{padding:14px 18px 18px}
+.card span{color:var(--a);font-size:14px;font-weight:600}
+.card h2{font-size:20px;margin:4px 0 6px;line-height:1.25}
+.card p{margin:0;color:var(--mute);font-size:15px}
+.note{margin-top:30px;padding-top:18px;border-top:1px solid var(--line);color:var(--mute);font-size:14px}
+.note p{margin:0 0 8px;max-width:80ch}
+.note a{color:var(--a)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <p class="brand">The Ground · interaktív kutatási melléklet</p>
+  <h1>A nyilvánosság ára: az Arcium négy ábrában</h1>
+  <p class="lede">A The Ground Arcium-elemzésének interaktív ábrái. Állítsd át a számokat, válts nézetet, és mentsd le az ábrákat PNG-ként.</p>
+  <p class="insight">„A platform jelentős összforgalma önmagában még nem bizonyítja az Arcium egyedi MPC-technológiája iránti keresletet.”</p>
+
+  <section class="grid" aria-label="Ábrák">
+    <a class="card" href="mpc.html">
+      <img src="kep_mpc.jpg" alt="Additív titokmegosztás három számítási csomóponttal" width="800" height="450">
+      <div><span>1. ábra</span><h2>MPC: additív titokmegosztás</h2><p>Lépésről lépésre animált példa, saját számokkal és új, véletlen titokrészekkel. GIF-export is van.</p></div>
+    </a>
+    <a class="card" href="bizalom.html">
+      <img src="kep_bizalom.jpg" alt="A hagyományos TEE és az Arcium Blackthorn Sealed architektúrája egymás mellett" width="800" height="450" loading="lazy">
+      <div><span>2. ábra</span><h2>A bizalom új architektúrája</h2><p>Hagyományos TEE kontra Blackthorn Sealed, CVM és Incognito szint. Kiemelhető, ki látja a nyílt adatot és ki kezeli a kulcsokat.</p></div>
+    </a>
+    <a class="card" href="hasznalat.html">
+      <img src="kep_hasznalat.jpg" alt="A Blackthorn forgalmának megoszlása CVM és Sealed szint között" width="800" height="450" loading="lazy">
+      <div><span>3. ábra</span><h2>Melyik technológiát használják valójában?</h2><p>A Blackthorn forgalmának megoszlása tokenek és kérések szerint, a gyorsítótárazott bemenet arányával.</p></div>
+    </a>
+    <a class="card" href="arx.html">
+      <img src="kep_arx.jpg" alt="Hipotetikus díjfelosztás, az ARX szerepe és a tokenallokáció" width="800" height="450" loading="lazy">
+      <div><span>4. ábra</span><h2>Hol keletkezik az érték?</h2><p>Díjkalkulátor 1–1000 SOL között, az ARX szerepe és az 1 milliárdos tokenkínálat allokációja.</p></div>
+    </a>
+  </section>
+
+  <footer class="note">
+    <p>Az ábrák szemléltető célúak. A használati adatok az Arcium saját, függetlenül nem auditált adatközléséből származnak (2026. december 18-i állapot). A díjkalkulátor hipotetikus példa, nem tényleges protokollbevétel. Nem befektetési tanács.</p>
+    <p>Források: <a href="https://www.arcium.com/research/cerberus">Cerberus</a> · <a href="https://docs.arcium.com/blackthorn/trust-model">Blackthorn trust model</a> · <a href="https://www.arcium.com/blackthorn/models">Blackthorn models</a> · <a href="https://www.arcium.com/blackthorn/usage">Blackthorn usage</a> · <a href="https://www.arcium.com/tokenomics">ARX tokenomics</a></p>
+    <p>Valkai Bence (Gr1ngo) · The Ground</p>
+  </footer>
+</main>
+</body>
+</html>

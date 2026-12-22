@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MPC: additív titokmegosztás</title>
+<meta name="claude:search" content="Interaktív, animált diagram a Multi-Party Computation additív titokmegosztásáról: két bizalmas érték három titokrészre bomlik, három számítási node lokálisan összead, majd a részeredményekből előáll a két érték összege modulo 257. A bemenetek módosíthatók, a titokrészek újragenerálhatók, az animáció léptethető, és PNG, GIF vagy képkockák formájában exportálható. Sötét, intézményi kutatási anyag stílusú magyar nyelvű magyarázó ábra.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0B1120;--panel:#111827;--line:#1F2937;--ink:#F1F5F9;--mute:#94A3B8;--a:#22D3EE;--b:#F59E0B;--r:#10B981;--rt:#34D399}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:28px 20px 48px}
+h1{font-size:clamp(28px,4vw,44px);line-height:1.08;margin:0 0 10px;font-weight:700;letter-spacing:-.01em}
+h2{font-size:20px;margin:0 0 12px}
+p{margin:0 0 12px;max-width:70ch}
+.mute{color:var(--mute)}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+a{color:var(--a)}
+button,input,select{font:inherit;color:var(--ink)}
+:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<style>
+header{margin-bottom:18px}
+.lede{color:var(--mute);font-size:17px}
+</style>
+<header>
+  <h1>Hogyan adhat össze két titkot három node úgy, hogy egyik sem látja őket?</h1>
+  <p class="lede">Additív titokmegosztás modulo 257 aritmetikával: minden node csak véletlennek tűnő titokrészeket kap, mégis a részeredményekből pontosan a két bizalmas érték összege áll elő.</p>
+</header>
+
+<style>
+.stage{background:var(--bg);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+canvas{display:block;width:100%;height:auto;aspect-ratio:16/9}
+</style>
+<div class="stage"><canvas id="cv" width="1600" height="900" aria-label="Animált MPC-diagram: Alice és Bob értéke titokrészekre bomlik, három node lokálisan összead, majd a részeredményekből előáll az összeg."></canvas></div>
+
+<style>
+.ctrl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px;margin-top:16px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.box h3{font-size:15px;margin:0 0 10px;color:var(--mute);font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+label.in{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mute);flex:1}
+input[type=number]{width:100%;min-height:44px;font-size:22px;padding:6px 12px;background:var(--bg);border:1px solid var(--line);border-radius:8px;font-family:"IBM Plex Mono",monospace}
+#ia{color:var(--a);border-color:#155e6b}#ib{color:var(--b);border-color:#7a4f06}
+button{min-height:44px;padding:8px 14px;background:#1B2433;border:1px solid #2A3647;border-radius:8px;cursor:pointer;font-size:15px}
+button:hover{background:#243044}
+button.pri{background:var(--r);border-color:var(--r);color:#04170F;font-weight:600}
+button:disabled{opacity:.5;cursor:default}
+select{min-height:44px;padding:6px 10px;background:var(--bg);border:1px solid var(--line);border-radius:8px;font-size:15px}
+.note{font-size:14px;color:var(--mute);margin-top:10px}
+#msg{min-height:1.5em;font-size:14px;color:var(--rt);margin-top:10px}
+</style>
+<section class="ctrl" aria-label="Vezérlés">
+  <div class="box">
+    <h3>Bizalmas bemenetek</h3>
+    <div class="row">
+      <label class="in">Alice értéke<input id="ia" type="number" min="0" max="128" step="1" value="73" inputmode="numeric"></label>
+      <label class="in">Bob értéke<input id="ib" type="number" min="0" max="128" step="1" value="42" inputmode="numeric"></label>
+    </div>
+    <p class="note">Tartomány: 0–128, így az összeg 257 alatt marad, és a modulo eredmény a valódi összeg.</p>
+  </div>
+  <div class="box">
+    <h3>Animáció</h3>
+    <div class="row">
+      <button id="bp" class="pri" type="button">Szünet</button>
+      <button id="bprev" type="button" aria-label="Előző lépés">◀ Lépés</button>
+      <button id="bnext" type="button" aria-label="Következő lépés">Lépés ▶</button>
+      <button id="br" type="button">Újraindítás</button>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <button id="bs" type="button">Új véletlen titokrészek</button>
+    </div>
+    <p class="note">Billentyűk: ← → léptetés, szóköz lejátszás/szünet. A PNG mindig a teljes, 6/6. lépést menti.</p>
+  </div>
+  <div class="box">
+    <h3>Export</h3>
+    <div class="row">
+      <button id="xpng" type="button">PNG 1600×900 (6/6. lépés)</button>
+      <button id="xhtml" type="button">HTML</button>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <select id="gsz" aria-label="GIF mérete"><option value="800">GIF 800×450</option><option value="1280">GIF 1280×720</option><option value="1600">GIF 1600×900</option></select>
+      <button id="xgif" type="button">Animált GIF</button>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <button id="xzip" type="button">Képkockák (ZIP, 10 fps)</button>
+    </div>
+    <div id="msg" role="status"></div>
+  </div>
+</section>
+
+<style>
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:14px;margin-top:14px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
+th{color:var(--mute);font-weight:500}
+td.a{color:var(--a)}td.b{color:var(--b)}td.r{color:var(--rt);font-weight:600}
+.scroll{overflow-x:auto}
+.ver{font-size:15px;line-height:1.9}
+.ver b{font-weight:600}
+</style>
+<section class="two">
+  <div class="box">
+    <h2>Ugyanaz a bemenet, eltérő titokrészek</h2>
+    <div class="scroll"><table class="mono"><thead><tr><th>#</th><th>Alice részei</th><th>Bob részei</th><th>Node-eredmények</th><th>Összeg</th></tr></thead><tbody id="ht"></tbody></table></div>
+    <p class="note">Minden „Új véletlen titokrészek” kattintás új sort ad. A részek mindig mások, az eredmény ugyanaz.</p>
+  </div>
+  <div class="box">
+    <h2>Ellenőrzés</h2>
+    <div id="ver" class="ver mono"></div>
+    <p class="note">Az első két rész egyenletes eloszlásból jön (0–256, torzítatlan mintavétel a böngésző kriptográfiai véletlenszám-generátorával), a harmadik: s − r₁ − r₂ mod 257.</p>
+  </div>
+</section>
+
+<style>
+.facts{margin-top:14px}
+.facts ul{margin:0;padding-left:20px}
+.facts li{margin-bottom:8px;max-width:80ch}
+</style>
+<section class="box facts">
+  <h2>Mit mutat és mit nem mutat a modell</h2>
+  <ul>
+    <li>Egyetlen titokrész vagy két rész együtt sem árul el semmit az eredeti értékről: bármely értékhez ugyanolyan valószínűséggel tartozhatnak.</li>
+    <li>Az összeadás lokális: minden node csak a saját két részét adja össze, egymással nem kell kommunikálniuk.</li>
+    <li>A rekonstrukcióhoz mindhárom részeredmény kell. A szorzáshoz és az összetettebb műveletekhez további protokoll-lépések szükségesek, ezek itt nem szerepelnek.</li>
+    <li>Ez a modell nem garantál teljes körű védelmet rosszindulatú node-ok ellen: egy hamis részeredményt nem tud kimutatni.</li>
+  </ul>
+  <p class="note" style="margin-top:12px">Egyszerűsített MPC-demonstráció, nem az Arcium teljes kriptográfiai implementációja. Forrás: <a href="https://www.arcium.com/research/cerberus">arcium.com/research/cerberus</a></p>
+</section>
+
+</main>
+
+<script>
+{
+const P = 257, W = 1600, H = 900;
+const C = { bg:'#0B1120', panel:'#111827', edge:'#1F2937', ink:'#F1F5F9', soft:'#CBD5E1', mute:'#94A3B8', dim:'#334155', a:'#22D3EE', b:'#F59E0B', r:'#10B981', rt:'#34D399' };
+const SANS = '"IBM Plex Sans", system-ui, sans-serif', MONO = '"IBM Plex Mono", ui-monospace, monospace';
+const mod = x => ((x % P) + P) % P;
+const clamp01 = x => x < 0 ? 0 : x > 1 ? 1 : x;
+const ease = x => 1 - Math.pow(1 - clamp01(x), 3);
+const prog = (t, s, d) => clamp01((t - s) / d);
+const SUB = ['₁','₂','₃'];
+
+function rnd() {
+  const lim = Math.floor(4294967296 / P) * P, u = new Uint32Array(1);
+  do crypto.getRandomValues(u); while (u[0] >= lim);
+  return u[0] % P;
+}
+
+let S = { a:73, b:42, sa:[194,31,105], sb:[88,201,10], hist:[] };
+const calc = (sa = S.sa, sb = S.sb) => { const c = [0,1,2].map(i => mod(sa[i] + sb[i])); return { c, res: mod(c[0] + c[1] + c[2]) }; };
+const pushHist = () => { S.hist.push({ sa:[...S.sa], sb:[...S.sb], ...calc() }); if (S.hist.length > 12) S.hist.shift(); };
+
+// --- timeline ---
+const PH = [
+  { n:'Bizalmas bemenetek', d:1.2 },
+  { n:'Titokrészekre bontás', d:1.6 },
+  { n:'Szétosztás a node-okhoz', d:2.2 },
+  { n:'Lokális számítás', d:1.6 },
+  { n:'Részösszegek összeadása', d:1.8 },
+  { n:'Végső eredmény', d:1.6 }
+];
+const ENDS = []; PH.reduce((s, p) => { ENDS.push(s + p.d); return s + p.d; }, 0);
+const STARTS = [0, ...ENDS.slice(0, 5)];
+const END = ENDS[5], TOTAL = END + 1.2;
+
+// --- geometry ---
+const AL = { x:64, y:190, w:400, h:260, col:C.a, name:'Alice', key:'a' };
+const BO = { x:64, y:480, w:400, h:260, col:C.b, name:'Bob', key:'b' };
+const chip = (d, i) => ({ x:d.x + 228, y:d.y + 52 + i * 68, w:150, h:52 });
+const NODE = i => ({ x:640, y:190 + i * 185, w:320, h:165 });
+const REC = { x:1100, y:190, w:436, h:330 }, HIS = { x:1100, y:545, w:436, h:180 };
+
+function rr(ctx, x, y, w, h, r) {
+  ctx.beginPath(); ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h); ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r); ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath();
+}
+function panel(ctx, b, glow, gcol) {
+  rr(ctx, b.x, b.y, b.w, b.h, 14); ctx.fillStyle = C.panel; ctx.fill();
+  ctx.lineWidth = 1.5; ctx.strokeStyle = C.edge; ctx.stroke();
+  if (glow > 0) { ctx.save(); ctx.globalAlpha = glow; ctx.strokeStyle = gcol; ctx.lineWidth = 2; ctx.shadowColor = gcol; ctx.shadowBlur = 18; rr(ctx, b.x, b.y, b.w, b.h, 14); ctx.stroke(); ctx.restore(); }
+}
+function txt(ctx, s, x, y, font, col, align = 'left', alpha = 1) {
+  if (alpha <= 0) return;
+  ctx.save(); ctx.globalAlpha *= alpha; ctx.font = font; ctx.fillStyle = col; ctx.textAlign = align; ctx.fillText(s, x, y); ctx.restore();
+}
+function hexA(hex, a) { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; }
+function bez(p0, p3) {
+  const dx = (p3.x - p0.x) * 0.55, pts = [];
+  for (let k = 0; k <= 48; k++) {
+    const t = k / 48, u = 1 - t;
+    const x = u*u*u*p0.x + 3*u*u*t*(p0.x + dx) + 3*u*t*t*(p3.x - dx) + t*t*t*p3.x;
+    const y = u*u*u*p0.y + 3*u*u*t*p0.y + 3*u*t*t*p3.y + t*t*t*p3.y;
+    pts.push([x, y]);
+  }
+  return pts;
+}
+function wire(ctx, pts, p, col, base) {
+  ctx.save(); ctx.lineCap = 'round';
+  ctx.beginPath(); pts.forEach(([x, y], k) => k ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+  ctx.strokeStyle = hexA(col, base); ctx.lineWidth = 1.5; ctx.setLineDash([4, 7]); ctx.stroke(); ctx.setLineDash([]);
+  if (p > 0) {
+    const n = Math.max(1, Math.round(p * (pts.length - 1)));
+    ctx.beginPath(); for (let k = 0; k <= n; k++) k ? ctx.lineTo(pts[k][0], pts[k][1]) : ctx.moveTo(pts[0][0], pts[0][1]);
+    ctx.strokeStyle = hexA(col, 0.7); ctx.lineWidth = 2.5; ctx.stroke();
+    if (p < 1) { const [x, y] = pts[n]; ctx.shadowColor = col; ctx.shadowBlur = 20; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, 7, 0, 7); ctx.fill(); }
+  }
+  ctx.restore();
+}
+
+function draw(ctx, t) {
+  const { c, res } = calc();
+  ctx.save();
+  ctx.fillStyle = C.bg; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = 'rgba(148,163,184,0.04)'; ctx.lineWidth = 1;
+  for (let x = 0; x <= W; x += 40) { ctx.beginPath(); ctx.moveTo(x + .5, 0); ctx.lineTo(x + .5, H); ctx.stroke(); }
+  for (let y = 0; y <= H; y += 40) { ctx.beginPath(); ctx.moveTo(0, y + .5); ctx.lineTo(W, y + .5); ctx.stroke(); }
+  ctx.textBaseline = 'alphabetic';
+
+  // header
+  let step = PH.findIndex((p, i) => t < ENDS[i]); if (step < 0) step = 5;
+  txt(ctx, 'The Ground · kutatási melléklet', 64, 70, `500 19px ${SANS}`, C.mute);
+  txt(ctx, 'Multi-Party Computation: additív titokmegosztás', 64, 114, `700 38px ${SANS}`, C.ink);
+  txt(ctx, 'Három számítási node · modulo 257 aritmetika', 64, 146, `400 20px ${SANS}`, C.mute);
+  txt(ctx, `Lépés ${step + 1}/6`, 1536, 104, `600 20px ${SANS}`, C.ink, 'right');
+  txt(ctx, PH[step].n, 1536, 134, `400 19px ${SANS}`, C.rt, 'right');
+  txt(ctx, 'Bemeneti oldal', 64, 176, `500 15px ${SANS}`, C.mute);
+  txt(ctx, 'Számítási node-ok', 640, 176, `500 15px ${SANS}`, C.mute);
+  txt(ctx, 'Kimenet', 1100, 176, `500 15px ${SANS}`, C.mute);
+
+  // wires (behind panels' content)
+  const t2 = STARTS[2], t4 = STARTS[4];
+  [AL, BO].forEach((d, di) => [0,1,2].forEach(i => {
+    const ch = chip(d, i), n = NODE(i);
+    const pts = bez({ x:ch.x + ch.w, y:ch.y + ch.h / 2 }, { x:n.x, y:n.y + (di ? 98 : 66) });
+    wire(ctx, pts, ease(prog(t, t2 + i * 0.3 + di * 0.15, 1.2)), d.col, t >= STARTS[1] ? 0.22 : 0.1);
+  }));
+  [0,1,2].forEach(i => {
+    const n = NODE(i);
+    const pts = bez({ x:n.x + n.w, y:n.y + 142 }, { x:REC.x, y:REC.y + 104 + i * 30 });
+    wire(ctx, pts, ease(prog(t, t4 + i * 0.3, 1.0)), C.r, t >= STARTS[3] ? 0.22 : 0.1);
+  });
+
+  // devices
+  [AL, BO].forEach((d, di) => {
+    const val = di ? S.b : S.a, sh = di ? S.sb : S.sa;
+    panel(ctx, d, 0);
+    txt(ctx, d.name, d.x + 24, d.y + 44, `700 28px ${SANS}`, d.col);
+    txt(ctx, 'eszköze', d.x + 24 + (di ? 66 : 82), d.y + 44, `400 17px ${SANS}`, C.mute);
+    txt(ctx, 'Bizalmas bemenet', d.x + 24, d.y + 104, `400 16px ${SANS}`, C.mute);
+    const pv = ease(prog(t, 0.1 + di * 0.25, 0.8));
+    ctx.save(); ctx.globalAlpha = pv;
+    const sc = 0.85 + 0.15 * pv; ctx.translate(d.x + 24, d.y + 180); ctx.scale(sc, sc);
+    txt(ctx, String(val), 0, 0, `600 76px ${MONO}`, d.col); ctx.restore();
+    txt(ctx, `= ${d.key}${SUB[0]} + ${d.key}${SUB[1]} + ${d.key}${SUB[2]}`, d.x + 24, d.y + 216, `400 16px ${MONO}`, C.mute, 'left', prog(t, STARTS[1], 0.6));
+    txt(ctx, '(mod 257)', d.x + 24, d.y + 240, `400 16px ${MONO}`, C.mute, 'left', prog(t, STARTS[1], 0.6));
+    [0,1,2].forEach(i => {
+      const ch = chip(d, i), p = ease(prog(t, STARTS[1] + 0.2 + i * 0.3 + di * 0.1, 0.8));
+      if (p <= 0) return;
+      const ox = d.x + 90, oy = d.y + 150;
+      const x = ox + (ch.x - ox) * p, y = oy + (ch.y - oy) * p;
+      ctx.save(); ctx.globalAlpha = Math.min(1, p * 1.6);
+      rr(ctx, x, y, ch.w, ch.h, 9); ctx.fillStyle = hexA(d.col, 0.1); ctx.fill(); ctx.strokeStyle = hexA(d.col, 0.75); ctx.lineWidth = 1.5; ctx.stroke();
+      txt(ctx, d.key + SUB[i], x + 14, y + 34, `500 18px ${MONO}`, C.mute);
+      txt(ctx, String(sh[i]), x + ch.w - 14, y + 35, `600 26px ${MONO}`, d.col, 'right');
+      ctx.restore();
+    });
+  });
+
+  // nodes
+  [0,1,2].forEach(i => {
+    const n = NODE(i), cs = STARTS[3] + i * 0.35, cp = prog(t, cs, 0.6);
+    const glow = cp > 0 && cp < 1 ? Math.sin(cp * Math.PI) : 0;
+    panel(ctx, n, glow, C.r);
+    txt(ctx, `Node ${i + 1}`, n.x + 20, n.y + 34, `700 21px ${SANS}`, C.ink);
+    txt(ctx, 'csak titokrészeket lát', n.x + n.w - 20, n.y + 33, `400 14px ${SANS}`, C.mute, 'right');
+    const arA = prog(t, t2 + i * 0.3 + 1.1, 0.25), arB = prog(t, t2 + i * 0.3 + 0.15 + 1.1, 0.25);
+    txt(ctx, 'a' + SUB[i], n.x + 20, n.y + 74, `500 19px ${MONO}`, C.a);
+    txt(ctx, arA > 0 ? String(S.sa[i]) : '—', n.x + 64, n.y + 75, `600 23px ${MONO}`, arA > 0 ? C.a : C.dim, 'left', arA > 0 ? arA : 1);
+    txt(ctx, 'b' + SUB[i], n.x + 20, n.y + 106, `500 19px ${MONO}`, C.b);
+    txt(ctx, arB > 0 ? String(S.sb[i]) : '—', n.x + 64, n.y + 107, `600 23px ${MONO}`, arB > 0 ? C.b : C.dim, 'left', arB > 0 ? arB : 1);
+    ctx.fillStyle = C.edge; ctx.fillRect(n.x + 20, n.y + 120, n.w - 40, 1);
+    txt(ctx, 'c' + SUB[i], n.x + 20, n.y + 150, `500 19px ${MONO}`, C.rt);
+    if (cp > 0) {
+      txt(ctx, `(${S.sa[i]}+${S.sb[i]}) mod 257 =`, n.x + 54, n.y + 150, `400 15px ${MONO}`, C.soft, 'left', cp);
+      txt(ctx, String(c[i]), n.x + n.w - 20, n.y + 152, `700 27px ${MONO}`, C.rt, 'right', ease(prog(t, cs + 0.25, 0.35)));
+    } else txt(ctx, '—', n.x + 60, n.y + 150, `400 18px ${MONO}`, C.dim);
+  });
+
+  // reconstruction
+  const pr = prog(t, STARTS[5], 0.8);
+  panel(ctx, REC, pr > 0 ? 0.35 + 0.65 * Math.sin(Math.min(1, pr) * Math.PI / 2) : 0, C.r);
+  txt(ctx, 'Rekonstrukció', REC.x + 28, REC.y + 44, `700 22px ${SANS}`, C.ink);
+  txt(ctx, 'c₁ + c₂ + c₃ (mod 257)', REC.x + REC.w - 28, REC.y + 43, `400 15px ${MONO}`, C.mute, 'right');
+  {
+    ctx.save(); ctx.font = `500 25px ${MONO}`; let x = REC.x + 28; const y = REC.y + 116;
+    const piece = (s, col) => { ctx.fillStyle = col; ctx.fillText(s, x, y); x += ctx.measureText(s).width; };
+    piece('(', C.mute);
+    [0,1,2].forEach(i => { const a = prog(t, t4 + i * 0.3 + 0.9, 0.25); piece(a > 0 ? String(c[i]) : '·', a > 0 ? C.rt : C.dim); if (i < 2) piece(' + ', C.mute); });
+    piece(') mod 257', C.mute);
+    ctx.restore();
+  }
+  ctx.save(); ctx.globalAlpha = ease(pr);
+  if (pr > 0) { ctx.shadowColor = C.r; ctx.shadowBlur = 30 * (1 - pr) + 10; }
+  txt(ctx, pr > 0 ? String(res) : '', REC.x + 28, REC.y + 252, `600 108px ${MONO}`, C.rt);
+  ctx.restore();
+  txt(ctx, 'Végső eredmény', REC.x + 28, REC.y + 152, `400 16px ${SANS}`, C.mute, 'left', ease(pr));
+  const pk = ease(prog(t, STARTS[5] + 0.6, 0.6));
+  if (pk > 0) {
+    ctx.save(); ctx.globalAlpha = pk; ctx.font = `500 22px ${MONO}`; let x = REC.x + 28; const y = REC.y + 294;
+    const piece = (s, col) => { ctx.fillStyle = col; ctx.fillText(s, x, y); x += ctx.measureText(s).width; };
+    piece('= ', C.mute); piece(String(S.a), C.a); piece(' + ', C.mute); piece(String(S.b), C.b); piece('  ✓', C.rt);
+    ctx.restore();
+    txt(ctx, 'Csak demonstrációs ellenőrzés: a node-ok ezt nem látják.', REC.x + 28, REC.y + 318, `400 14px ${SANS}`, C.mute, 'left', pk);
+  }
+
+  // history
+  panel(ctx, HIS, 0);
+  txt(ctx, 'Ugyanaz a bemenet, eltérő titokrészek', HIS.x + 20, HIS.y + 32, `600 17px ${SANS}`, C.ink);
+  txt(ctx, '#', HIS.x + 20, HIS.y + 60, `400 13px ${SANS}`, C.mute);
+  txt(ctx, 'Alice részei', HIS.x + 56, HIS.y + 60, `400 13px ${SANS}`, C.mute);
+  txt(ctx, 'Bob részei', HIS.x + 200, HIS.y + 60, `400 13px ${SANS}`, C.mute);
+  txt(ctx, 'Eredmény', HIS.x + HIS.w - 20, HIS.y + 60, `400 13px ${SANS}`, C.mute, 'right');
+  const rows = S.hist.slice(-3).reverse();
+  rows.forEach((h, k) => {
+    const y = HIS.y + 92 + k * 30, num = S.hist.length - k;
+    const al = k === 0 ? 1 : 0.6;
+    txt(ctx, String(num), HIS.x + 20, y, `400 15px ${MONO}`, C.mute, 'left', al);
+    txt(ctx, h.sa.join(' · '), HIS.x + 56, y, `500 15px ${MONO}`, C.a, 'left', al);
+    txt(ctx, h.sb.join(' · '), HIS.x + 200, y, `500 15px ${MONO}`, C.b, 'left', al);
+    txt(ctx, '→ ' + h.res, HIS.x + HIS.w - 20, y, `600 15px ${MONO}`, C.rt, 'right', al);
+  });
+
+  // step track
+  const gw = 12, sw = (1472 - gw * 5) / 6;
+  PH.forEach((p, i) => {
+    const x = 64 + i * (sw + gw), done = t >= ENDS[i], act = i === step && !done;
+    ctx.fillStyle = C.dim; ctx.fillRect(x, 770, sw, 4);
+    const f = prog(t, STARTS[i], p.d);
+    if (f > 0) { ctx.fillStyle = done ? C.r : C.ink; ctx.fillRect(x, 770, sw * f, 4); }
+    txt(ctx, `${i + 1}  ${p.n}`, x, 800, `${act || (done && i === 5) ? 600 : 400} 16px ${SANS}`, act ? C.ink : done ? C.soft : C.mute);
+  });
+
+  // footer
+  ctx.fillStyle = C.edge; ctx.fillRect(64, 826, 1472, 1);
+  txt(ctx, 'Egyszerűsített MPC-demonstráció, nem az Arcium teljes kriptográfiai implementációja.', 64, 858, `500 18px ${SANS}`, C.soft);
+  txt(ctx, 'A modell nem garantál teljes körű védelmet rosszindulatú node-ok ellen.  Forrás: arcium.com/research/cerberus', 64, 884, `400 15px ${SANS}`, C.mute);
+  txt(ctx, 'The Ground', 1536, 872, `700 20px ${SANS}`, C.ink, 'right');
+  ctx.restore();
+}
+
+// --- state & playback ---
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+const $ = id => document.getElementById(id);
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let t = reduce ? TOTAL : 0, playing = !reduce, last = 0, busy = false;
+
+function render() { draw(ctx, t); $('bp').textContent = playing ? 'Szünet' : (t >= TOTAL ? 'Lejátszás újra' : 'Lejátszás'); }
+function loop(ts) {
+  if (!playing) return;
+  if (last) t = Math.min(TOTAL, t + (ts - last) / 1000);
+  last = ts; render();
+  if (t >= TOTAL) { playing = false; render(); return; }
+  requestAnimationFrame(loop);
+}
+function play() { if (t >= TOTAL) t = 0; playing = true; last = 0; requestAnimationFrame(loop); render(); }
+function pause() { playing = false; render(); }
+function restart() { t = 0; play(); }
+function stepNext() { pause(); const k = ENDS.findIndex(e => t < e - 1e-6); t = k < 0 ? TOTAL : ENDS[k]; render(); }
+function stepPrev() { pause(); let k = -1; ENDS.forEach((e, i) => { if (e < t - 1e-6) k = i; }); t = k < 0 ? 0 : ENDS[k]; if (t === ENDS[5] && k === 5 && t < TOTAL) {} render(); }
+
+function tables() {
+  $('ht').innerHTML = S.hist.map((h, k) => `<tr><td>${k + 1}</td><td class="a">${h.sa.join(' · ')}</td><td class="b">${h.sb.join(' · ')}</td><td>${h.c.join(' · ')}</td><td class="r">${h.res}</td></tr>`).reverse().join('');
+  const { c, res } = calc();
+  $('ver').innerHTML =
+    `<div>(<span style="color:var(--a)">${S.sa.join(' + ')}</span>) mod 257 = <b style="color:var(--a)">${S.a}</b></div>` +
+    `<div>(<span style="color:var(--b)">${S.sb.join(' + ')}</span>) mod 257 = <b style="color:var(--b)">${S.b}</b></div>` +
+    c.map((v, i) => `<div class="mute">Node ${i + 1}: (${S.sa[i]} + ${S.sb[i]}) mod 257 = <span style="color:var(--rt)">${v}</span></div>`).join('') +
+    `<div>(${c.join(' + ')}) mod 257 = <b style="color:var(--rt)">${res}</b> = ${S.a} + ${S.b}</div>`;
+}
+function newShares() {
+  S.sa = (r => [r[0], r[1], mod(S.a - r[0] - r[1])])([rnd(), rnd()]);
+  S.sb = (r => [r[0], r[1], mod(S.b - r[0] - r[1])])([rnd(), rnd()]);
+  pushHist(); tables(); restart();
+}
+function readInputs() {
+  const g = (id, old) => { let v = Math.round(Number($(id).value)); if (!Number.isFinite(v)) v = old; v = Math.max(0, Math.min(128, v)); $(id).value = v; return v; };
+  const a = g('ia', S.a), b = g('ib', S.b);
+  if (a === S.a && b === S.b) return;
+  S.a = a; S.b = b;
+  S.sa[2] = mod(a - S.sa[0] - S.sa[1]); S.sb[2] = mod(b - S.sb[0] - S.sb[1]);
+  S.hist = []; pushHist(); tables(); restart();
+}
+
+$('bp').onclick = () => playing ? pause() : play();
+$('br').onclick = restart;
+$('bnext').onclick = stepNext;
+$('bprev').onclick = stepPrev;
+$('bs').onclick = newShares;
+['ia', 'ib'].forEach(id => { $(id).addEventListener('change', readInputs); $(id).addEventListener('keydown', e => { if (e.key === 'Enter') readInputs(); }); });
+addEventListener('keydown', e => {
+  if (/INPUT|SELECT|BUTTON|TEXTAREA/.test(e.target.tagName)) return;
+  if (e.key === 'ArrowRight') { e.preventDefault(); stepNext(); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); stepPrev(); }
+  else if (e.key === ' ') { e.preventDefault(); playing ? pause() : play(); }
+});
+
+// --- saving ---
+const msg = s => { $('msg').textContent = s; };
+let dlP = null;
+function getDl() {
+  if (!dlP) dlP = (window.claude && claude.use) ? Promise.race([claude.use('downloads').catch(() => null), new Promise(r => setTimeout(() => r(null), 4000))]) : Promise.resolve(null);
+  return dlP;
+}
+async function save(name, blob) {
+  const dl = await getDl();
+  if (dl) {
+    try { await dl.save({ filename:name, data:blob }); msg('Mentve: ' + name); }
+    catch (e) { msg(e && e.code === 'declined' ? 'Mentés megszakítva.' : 'A mentés itt nem érhető el (' + ((e && e.code) || 'hiba') + '). Nyisd meg az oldalt böngészőben.'); }
+    return;
+  }
+  const u = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = u; a.download = name; document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(u), 5000);
+  msg('Letöltés indítva: ' + name);
+}
+const toBlob = (c, type = 'image/png') => new Promise(r => c.toBlob(r, type));
+const tick = () => new Promise(r => setTimeout(r, 0));
+function lock(on) { busy = on; ['xpng', 'xgif', 'xzip', 'xhtml'].forEach(id => $(id).disabled = on); }
+
+$('xpng').onclick = async () => {
+  if (busy) return; lock(true);
+  try { const c = document.createElement('canvas'); c.width = W; c.height = H; draw(c.getContext('2d'), TOTAL); await save(`mpc_additiv_titokmegosztas_6-6_${S.a}_${S.b}.png`, await toBlob(c)); }
+  finally { lock(false); }
+};
+
+// --- GIF encoder (palette + LZW) ---
+function buildPalette(samples) {
+  const seed = [C.bg, C.panel, C.edge, C.ink, C.soft, C.mute, C.dim, C.a, C.b, C.r, C.rt, '#1B2433'].map(h => { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; });
+  const cnt = new Uint32Array(32768);
+  samples.forEach(d => { for (let i = 0; i < d.length; i += 8) cnt[((d[i] >> 3) << 10) | ((d[i + 1] >> 3) << 5) | (d[i + 2] >> 3)]++; });
+  const keys = []; for (let k = 0; k < 32768; k++) if (cnt[k]) keys.push(k);
+  keys.sort((x, y) => cnt[y] - cnt[x]);
+  const pal = seed.slice();
+  for (const k of keys) {
+    if (pal.length >= 256) break;
+    const r = ((k >> 10) << 3) + 4, g = (((k >> 5) & 31) << 3) + 4, b = ((k & 31) << 3) + 4;
+    if (pal.some(p => (p[0] - r) ** 2 + (p[1] - g) ** 2 + (p[2] - b) ** 2 < 48)) continue;
+    pal.push([r, g, b]);
+  }
+  while (pal.length < 256) pal.push([0, 0, 0]);
+  return pal;
+}
+function makeMapper(pal) {
+  const lut = new Int16Array(32768).fill(-1);
+  return (r, g, b) => {
+    const k = ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3);
+    let v = lut[k];
+    if (v < 0) {
+      const R = ((r >> 3) << 3) + 4, G = ((g >> 3) << 3) + 4, B = ((b >> 3) << 3) + 4; let best = 1e9;
+      for (let i = 0; i < 256; i++) { const p = pal[i], d = (p[0] - R) ** 2 * 3 + (p[1] - G) ** 2 * 4 + (p[2] - B) ** 2 * 2; if (d < best) { best = d; v = i; } }
+      lut[k] = v;
+    }
+    return v;
+  };
+}
+const codes = new Int32Array(4096 * 256), stamps = new Int32Array(4096 * 256); let gen = 0;
+function lzw(idx) {
+  const out = []; let acc = 0, nb = 0, size = 9, next = 258;
+  const emit = c => { acc |= c << nb; nb += size; while (nb >= 8) { out.push(acc & 255); acc >>>= 8; nb -= 8; } };
+  gen++; emit(256);
+  let cur = idx[0];
+  for (let i = 1; i < idx.length; i++) {
+    const k = idx[i], key = (cur << 8) | k;
+    if (stamps[key] === gen) { cur = codes[key]; continue; }
+    emit(cur);
+    if (next === 4096) { emit(256); gen++; size = 9; next = 258; }
+    else { if (next >= (1 << size)) size++; stamps[key] = gen; codes[key] = next++; }
+    cur = k;
+  }
+  emit(cur); emit(257);
+  if (nb > 0) out.push(acc & 255);
+  return out;
+}
+class Bytes { constructor() { this.chunks = []; this.a = []; } b(...v) { this.a.push(...v); } w(v) { this.a.push(v & 255, (v >> 8) & 255); } s(str) { for (const ch of str) this.a.push(ch.charCodeAt(0)); } flush() { if (this.a.length) { this.chunks.push(new Uint8Array(this.a)); this.a = []; } } push(u8) { this.flush(); this.chunks.push(u8); } blob(type) { this.flush(); return new Blob(this.chunks, { type }); } }
+function subBlocks(arr) { const n = arr.length, out = new Uint8Array(n + Math.ceil(n / 255) + 1); let o = 0; for (let i = 0; i < n; i += 255) { const len = Math.min(255, n - i); out[o++] = len; for (let j = 0; j < len; j++) out[o++] = arr[i + j]; } out[o++] = 0; return out.subarray(0, o); }
+
+$('xgif').onclick = async () => {
+  if (busy) return; lock(true);
+  try {
+    const ew = +$('gsz').value, eh = Math.round(ew * 9 / 16), fps = 10;
+    const big = document.createElement('canvas'); big.width = W; big.height = H; const bctx = big.getContext('2d');
+    const sm = document.createElement('canvas'); sm.width = ew; sm.height = eh; const sctx = sm.getContext('2d', { willReadFrequently:true });
+    const grab = tt => { draw(bctx, tt); sctx.imageSmoothingQuality = 'high'; sctx.drawImage(big, 0, 0, ew, eh); return sctx.getImageData(0, 0, ew, eh).data; };
+    msg('Paletta készítése…'); await tick();
+    const pal = buildPalette([0.6, 2.4, 3.8, 4.6, 6.2, 7.8, 9.2, TOTAL].map(grab));
+    const map = makeMapper(pal);
+    const N = Math.round(TOTAL * fps) + 1, frames = [];
+    let prev = null;
+    for (let f = 0; f < N; f++) {
+      const d = grab(Math.min(TOTAL, f / fps)), idx = new Uint8Array(ew * eh);
+      for (let i = 0, j = 0; j < idx.length; i += 4, j++) idx[j] = map(d[i], d[i + 1], d[i + 2]);
+      let same = !!prev; if (same) for (let j = 0; j < idx.length; j++) if (idx[j] !== prev[j]) { same = false; break; }
+      if (same) frames[frames.length - 1].delay += 10;
+      else { frames.push({ data: subBlocks(lzw(idx)), delay: 10 }); prev = idx; }
+      if (f % 3 === 0) { msg(`GIF kódolása: ${Math.round((f + 1) / N * 100)}%`); await tick(); }
+    }
+    frames[frames.length - 1].delay += 250;
+    const B = new Bytes();
+    B.s('GIF89a'); B.w(ew); B.w(eh); B.b(0xF7, 0, 0);
+    pal.forEach(p => B.b(p[0], p[1], p[2]));
+    B.b(0x21, 0xFF, 11); B.s('NETSCAPE2.0'); B.b(3, 1, 0, 0, 0);
+    for (const fr of frames) {
+      B.b(0x21, 0xF9, 4, 0x04); B.w(fr.delay); B.b(0, 0);
+      B.b(0x2C); B.w(0); B.w(0); B.w(ew); B.w(eh); B.b(0, 8);
+      B.push(fr.data);
+    }
+    B.b(0x3B);
+    const blob = B.blob('image/gif');
+    msg(`GIF kész (${(blob.size / 1048576).toFixed(1)} MB), mentés…`);
+    await save(`mpc_additiv_titokmegosztas_${ew}x${eh}.gif`, blob);
+  } catch (e) { msg('GIF-export hiba: ' + (e && e.message || e)); }
+  finally { lock(false); render(); }
+};
+
+// --- ZIP of PNG frames (store) ---
+const CRC = (() => { const tb = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; tb[n] = c >>> 0; } return tb; })();
+const crc32 = u8 => { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRC[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+function zipStore(files) {
+  const parts = [], cen = []; let off = 0;
+  for (const f of files) {
+    const name = new TextEncoder().encode(f.name), crc = crc32(f.data), n = f.data.length;
+    const h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0, true); h.setUint16(8, 0, true);
+    h.setUint16(10, 0, true); h.setUint16(12, 0x5994, true); h.setUint32(14, crc, true); h.setUint32(18, n, true); h.setUint32(22, n, true);
+    h.setUint16(26, name.length, true); h.setUint16(28, 0, true);
+    parts.push(new Uint8Array(h.buffer), name, f.data);
+    const c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0, true); c.setUint16(10, 0, true);
+    c.setUint16(12, 0, true); c.setUint16(14, 0x5994, true); c.setUint32(16, crc, true); c.setUint32(20, n, true); c.setUint32(24, n, true);
+    c.setUint16(28, name.length, true); c.setUint32(42, off, true);
+    cen.push(new Uint8Array(c.buffer), name);
+    off += 30 + name.length + n;
+  }
+  const cs = cen.reduce((s, u) => s + u.length, 0), e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, cs, true); e.setUint32(16, off, true);
+  return new Blob([...parts, ...cen, new Uint8Array(e.buffer)], { type:'application/zip' });
+}
+$('xzip').onclick = async () => {
+  if (busy) return; lock(true);
+  try {
+    const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+    const fps = 10, N = Math.round(TOTAL * fps) + 1, files = [];
+    for (let f = 0; f < N; f++) {
+      draw(x, Math.min(TOTAL, f / fps));
+      files.push({ name:`mpc_frame_${String(f).padStart(3, '0')}.png`, data:new Uint8Array(await (await toBlob(c)).arrayBuffer()) });
+      if (f % 4 === 0) msg(`Képkockák: ${f + 1}/${N}`);
+    }
+    files.push({ name:'README.txt', data:new TextEncoder().encode(`MPC additiv titokmegosztas - ${N} kepkocka, 1600x900, ${fps} fps.\nAlice=${S.a}, Bob=${S.b}, mod 257.\nEgyszerusitett MPC-demonstracio, nem az Arcium teljes kriptografiai implementacioja.\nForras: https://www.arcium.com/research/cerberus\n`) });
+    const blob = zipStore(files);
+    msg(`ZIP kész (${(blob.size / 1048576).toFixed(1)} MB), mentés…`);
+    await save('mpc_kepkockak_1600x900_10fps.zip', blob);
+  } catch (e) { msg('Képkocka-export hiba: ' + (e && e.message || e)); }
+  finally { lock(false); render(); }
+};
+
+const SNAP = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+$('xhtml').onclick = async () => {
+  if (busy) return; lock(true);
+  try {
+    let html = SNAP;
+    try { const r = await fetch(location.href, { cache:'no-store' }); if (r.ok) { const s = await r.text(); if (s.includes('Multi-Party Computation')) html = s; } } catch (e) {}
+    await save('mpc_additiv_titokmegosztas.html', new Blob([html], { type:'text/html' }));
+  } finally { lock(false); }
+};
+
+// --- boot ---
+function start(d) {
+  if (d && d.S && Array.isArray(d.S.sa)) S = d.S;
+  if (!S.hist.length) pushHist();
+  $('ia').value = S.a; $('ib').value = S.b;
+  tables(); render();
+  const go = () => { render(); if (playing) { last = 0; requestAnimationFrame(loop); } };
+  Promise.all([`600 76px ${MONO}`, `500 16px ${MONO}`, `700 38px ${SANS}`, `400 16px ${SANS}`, `600 16px ${SANS}`, `500 16px ${SANS}`].map(f => document.fonts.load(f))).then(go, go);
+}
+const hot = window.claude && window.claude.hot;
+if (hot && hot.snapshot) hot.snapshot(() => ({ S }));
+if (hot && hot.ready) hot.ready(start); else start(hot && hot.data || {});
+}
+</script>
+</body>
+</html>
